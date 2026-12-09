@@ -1,0 +1,30 @@
+# Foundry profile for heir-safe-vaults (build spec v2.1 section 1).
+# Pinned so the CREATE2 address and the audited bytecode hash are reproducible:
+#   solc 0.8.28 exactly, optimizer 200 runs, EVM "cancun", no metadata hash, no CBOR metadata.
+# EVM version check (9 Dec 2026, eth_call probes against public RPCs, see README "EVM version"):
+#   PUSH0, TSTORE/TLOAD and MCOPY execute on 1, 8453, 84532, 4663 and 46630.
+#   BLOBBASEFEE is NOT supported on 4663 / 46630 (Arbitrum Orbit), so module code must not use
+#   block.blobbasefee or blobhash.
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+bytecode_hash = "none"
+cbor_metadata = false
+auto_detect_solc = false
+offline = false
+fs_permissions = [{ access = "read", path = "./test/fixtures" }]
+# Fork tests read RPC URLs from the environment only (RPC_84532, RPC_46630); none is stored here.
+
+[fuzz]
+runs = 256
+seed = "0x48454952"
+
+[fmt]
+line_length = 120

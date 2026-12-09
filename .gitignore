@@ -26,3 +26,7 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+# Foundry fixtures: GPL-3.0 runtime code fetched at test time, never committed
+test/fixtures/onchain/runtime-uncommitted/
+# Evidence written by CI
+/evidence/
