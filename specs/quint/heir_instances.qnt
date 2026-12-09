@@ -2,7 +2,7 @@
 // "heir" is the real model; hmut_* are stored mutants that must FAIL their target invariant
 // (heir_mutants.txt). Core mutants (threshold > owners, nonce not incremented, relayer as
 // executor, ...) live in core_instances.qnt.
-module heir { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "none").* from "./heir_release" }
+module heir { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0", "0x1"), OTHER_MODULES = Set("m4337"), HMUT = "none").* from "./heir_release" }
 module hmut_single_owner_checkin { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "single_owner_checkin").* from "./heir_release" }
 module hmut_solo_cancel_resets_liveness { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "solo_cancel_resets_liveness").* from "./heir_release" }
 module hmut_global_budget { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "global_budget").* from "./heir_release" }

@@ -11,3 +11,10 @@ $ quint run --main=hmut_finalize_skips_heir_validation --invariant=T1_finalizeNo
 $ quint run --main=heir --invariant=allInvariants ...
 [ok] No violation found (62400ms at 321 traces/second).
 $ quint test --main=heir: 33 passing (new: reservedHeirIsRejectedByItsClauseTest); quint test --main=lifecycle: 3 passing
+
+Review R5 minor (9 Dec 2026, 17:52 WET, Mac Studio, Quint 0.33.1): "0x1" (the sentinel) added to HEIRS_DOM of the
+`heir` instance, so simulation reaches the sentinel case too, not only 0x0.
+  quint test --main=heir: 33 passing
+  quint run --main=heir --invariant=allInvariants (20000 x 25, seed 0x48454952): [ok] No violation found
+  witnesses W_neverReleased, W_neverSoloCancel, W_neverSync, W_neverRouteB, W_neverThirdSolo: each violated (expected)
+  hmut_zero_heir_clause_dropped, allInvariants: violation (mutant still caught)
