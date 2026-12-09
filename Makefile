@@ -1,14 +1,38 @@
 # One entry point for every verification stage. CI and the Mac Studio run the same targets.
-.PHONY: verify quint forge secrets
+# Fork tests and online attestation read RPC_<chainid> from the environment; unset means skipped.
+.PHONY: verify quint forge fmt fixtures fixtures-fetch attest attest-offline attest-selftest secrets
 
-verify: quint forge
+verify: quint fmt fixtures-fetch forge fixtures attest-selftest attest
 
 quint:
-	@if [ -x specs/quint/verify.sh ]; then specs/quint/verify.sh; else echo "quint: no specs yet"; fi
+	@if [ -x specs/quint/verify.sh ]; then specs/quint/verify.sh; else echo "quint: no specs on this branch"; fi
 
-# Placeholder until PR-2 adds the Foundry project.
+fmt:
+	forge fmt --check
+
+# Stage 6: local mode always; fork mode for each RPC_84532 / RPC_46630 that is set.
 forge:
-	@if [ -f foundry.toml ]; then forge test -vvv; else echo "forge: no Solidity yet (PR-2)"; fi
+	forge test -vv
+
+# Fixtures must rebuild byte-for-byte from the pinned sources (npm integrity + safe-deployments commit).
+fixtures:
+	script/fixtures/extract-safe.sh
+	git diff --exit-code -- test/fixtures/safe-1.5.0
+
+# GPL-3.0 runtime fixtures (EntryPoint v0.7, SenderCreator) are not committed; fetch and hash-check them.
+fixtures-fetch:
+	@if [ -n "$$RPC_1$$RPC_8453$$RPC_84532$$RPC_4663$$RPC_46630" ]; then script/fixtures/fetch-onchain.sh --fetch-uncommitted; \
+	else echo "fixtures-fetch: no RPC_<chainid> set; local 4337 tests will be skipped"; fi
+
+# Stage 9.
+attest:
+	script/attest.sh
+
+attest-offline:
+	script/attest.sh --offline
+
+attest-selftest:
+	script/attest.sh --self-test
 
 secrets:
-	gitleaks detect --no-banner --redact -v
+	gitleaks git --no-banner --redact -v
