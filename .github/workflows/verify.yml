@@ -23,6 +23,20 @@ jobs:
           node-version: "22"
       - name: Install Quint 0.33.1
         run: npm install -g @informalsystems/quint@0.33.1 && quint --version
+      - name: Warm up the Quint simulator (it downloads a Rust evaluator on first use; retry on a flaky download)
+        run: |
+          cat > /tmp/w.qnt <<'QNT'
+          module w {
+            var x: int
+            action init = x' = 0
+            action step = x' = x + 1
+          }
+          QNT
+          for i in 1 2 3 4 5 6; do
+            if quint run --main=w --max-samples=1 --max-steps=1 /tmp/w.qnt; then exit 0; fi
+            echo "attempt $i failed; retrying in 20 s"; sleep 20
+          done
+          echo "Quint simulator could not start after 6 attempts"; exit 1
       - name: Quint stages (typecheck, test, run, verify, mutants)
         run: make quint
       - name: Upload evidence
