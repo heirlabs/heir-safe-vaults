@@ -9,6 +9,10 @@ SEED="${SEED:-0x48454952}"
 RUN_SAMPLES="${RUN_SAMPLES:-20000}"
 RUN_STEPS="${RUN_STEPS:-25}"
 VERIFY_STEPS="${VERIFY_STEPS:-4}"
+VERIFY_STEPS_SIGS="${VERIFY_STEPS_SIGS:-12}"     # core_sigs is small (8 s at 4 steps); raised per review (non-blocking 2)
+HEIR_VERIFY_STEPS="${HEIR_VERIFY_STEPS:-4}"     # heir_small, Apalache 0.62.4 on the Studio: 3 steps 84 s, 4 steps 530 s, 5 steps > 17 min (stopped)
+HEIR_WITNESS_STEPS="${HEIR_WITNESS_STEPS:-4}"   # witnesses are reached in 3 to 4 steps (13 to 30 s each)
+HEIR_WITNESSES="${HEIR_WITNESSES:-W_neverReleased W_neverSoloCancel W_neverRouteB}"
 EV=evidence
 mkdir -p "$EV"
 FAIL=0
@@ -38,7 +42,7 @@ run_cmd() { # file, description, command...
   return $rc
 }
 B_CORE="owners <= 4 (alice, bob, carol, dave) plus 0x0, 0x1, safe; modules <= 2; hashes {0,1}; threshold/new threshold 0..4"
-B_SPLIT="owners <= 3; modules <= 2; action set split: structural (owner/module/guard paths) and signatures (approveHash + checkSignatures)"
+B_SPLIT="owners <= 3; modules <= 2; action set split: structural (owner/module/guard paths) and signatures (approveHash + checkSignatures); max-steps $VERIFY_STEPS (core_sigs: $VERIFY_STEPS_SIGS)"
 
 # Stage 2: typecheck and tests
 hdr "stage 2: quint typecheck, quint test" "$B_CORE" stage2-typecheck-test.txt
@@ -65,8 +69,9 @@ hdr "stage 4: quint verify" "$B_CORE (inductive); $B_SPLIT (bounded, max-steps=$
 run_cmd stage4-verify.txt "inductive invariant coreInductive (TypeOK and allInvariants), all actions" \
   $QUINT verify --main=core --inductive-invariant=coreInductive core_instances.qnt || FAIL=1
 for m in core_struct core_sigs; do
-  run_cmd stage4-verify.txt "bounded $m allInvariants max-steps=$VERIFY_STEPS" \
-    $QUINT verify --main="$m" --invariant=allInvariants --max-steps="$VERIFY_STEPS" core_instances.qnt || FAIL=1
+  n="$VERIFY_STEPS"; [ "$m" = core_sigs ] && n="$VERIFY_STEPS_SIGS"
+  run_cmd stage4-verify.txt "bounded $m allInvariants max-steps=$n" \
+    $QUINT verify --main="$m" --invariant=allInvariants --max-steps="$n" core_instances.qnt || FAIL=1
 done
 
 # Stage 5: every stored mutant must FAIL its target invariant with a real trace from init.
@@ -100,6 +105,41 @@ if [ -f heir_release.qnt ]; then
     else log heir-stage3-run.txt "RESULT: witness $w ERROR"; FAIL=1; fi
   done
 
+  # Stage 4 for the module: Apalache on a REDUCED instance (heir_small: owners <= 3, heirs <= 2, time deltas
+  # {14d, 180d}, signature bundles of ecdsa with at most one bad entry, salts {1, 2}). Bounded model check,
+  # not an inductive proof: the module state is too large for an inductive check at these domains.
+  B_SMALL="heir_small: owners alice, bob, carol (+ heirs h1, h2, bob); other module m4337; stepV; time deltas {14d, 180d}; salts {1,2}; max-steps=$HEIR_VERIFY_STEPS"
+  hdr "heir stage 4: quint verify (reduced instance)" "$B_SMALL" heir-stage4-verify.txt
+  run_cmd heir-stage4-verify.txt "bounded heir_small allInvariants max-steps=$HEIR_VERIFY_STEPS" \
+    $QUINT verify --main=heir_small --init=init --step=stepV --invariant=allInvariants --max-steps="$HEIR_VERIFY_STEPS" heir_instances.qnt || FAIL=1
+  # T2 witnesses with Apalache: each must be violated (a trace exists), or the reduced model is too weak.
+  for w in $HEIR_WITNESSES; do
+    if run_cmd heir-stage4-verify.txt "witness $w (must be violated) max-steps=$HEIR_WITNESS_STEPS" \
+        $QUINT verify --main=heir_small --init=init --step=stepV --invariant="$w" --max-steps="$HEIR_WITNESS_STEPS" heir_instances.qnt; then
+      log heir-stage4-verify.txt "RESULT: witness $w NOT reached: reduced model too weak"; FAIL=1
+    elif echo "$LAST_OUT" | grep -q -E "violation|violated"; then log heir-stage4-verify.txt "RESULT: witness $w reached (expected)"
+    else log heir-stage4-verify.txt "RESULT: witness $w ERROR"; FAIL=1; fi
+  done
+
+  # Lifecycle (vault_lifecycle.qnt, migrateModule): typecheck, scenario tests, simulation, witness, mutant.
+  B_LC="same instance as heir (owners <= 4, heirs from {bob, h1, h2}); migrateModule = Route A configure that replaces the module"
+  hdr "lifecycle stages 2, 3, 5" "$B_LC; max-samples=$RUN_SAMPLES; max-steps=$RUN_STEPS" lifecycle.txt
+  run_cmd lifecycle.txt "typecheck vault_lifecycle.qnt" $QUINT typecheck vault_lifecycle.qnt || FAIL=1
+  run_cmd lifecycle.txt "scenario tests" $QUINT test --main=lifecycle --seed="$SEED" heir_instances.qnt || FAIL=1
+  run_cmd lifecycle.txt "simulation, allInvariants (L1-L3 and all module invariants)" $QUINT run --main=lifecycle --init=init --step=step \
+    --invariant=allInvariants --max-samples="$RUN_SAMPLES" --max-steps="$RUN_STEPS" --seed="$SEED" heir_instances.qnt || FAIL=1
+  if run_cmd lifecycle.txt "witness W_neverMigratesPending (must be violated)" $QUINT run --main=lifecycle --init=init --step=step \
+      --invariant=W_neverMigratesPending --max-samples="$RUN_SAMPLES" --max-steps="$RUN_STEPS" --seed="$SEED" heir_instances.qnt; then
+    log lifecycle.txt "RESULT: witness W_neverMigratesPending NOT reached"; FAIL=1
+  else log lifecycle.txt "RESULT: witness W_neverMigratesPending reached (expected)"; fi
+  while read -r mut inv; do
+    [ -z "$mut" ] && continue
+    if run_cmd lifecycle.txt "lifecycle mutant $mut against $inv" $QUINT run --main="lmut_$mut" --init=init --step=step --invariant="$inv" \
+        --max-samples="$RUN_SAMPLES" --max-steps="$RUN_STEPS" --seed="$SEED" heir_instances.qnt; then
+      log lifecycle.txt "RESULT: lifecycle mutant $mut SURVIVED"; FAIL=1
+    else log lifecycle.txt "RESULT: lifecycle mutant $mut killed"; fi
+  done < lifecycle_mutants.txt
+
   # Stage 5 for the module: mutants by simulation (Apalache on the full module model is future work).
   hdr "heir stage 5: module mutants by simulation (each must fail)" "$B_HEIR; max-samples=$RUN_SAMPLES; max-steps=$RUN_STEPS" heir-stage5-mutants.txt
   while read -r mut inv; do
@@ -116,4 +156,5 @@ if [ -f heir_release.qnt ]; then
 fi
 
 echo "overall: $([ $FAIL -eq 0 ] && echo PASS || echo FAIL)" | tee -a "$EV/stage5-mutants.txt"
+[ -f "$EV/heir-stage5-mutants.txt" ] && echo "overall: $([ $FAIL -eq 0 ] && echo PASS || echo FAIL)" >> "$EV/heir-stage5-mutants.txt"
 exit $FAIL
