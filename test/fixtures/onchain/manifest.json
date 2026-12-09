@@ -1,0 +1,149 @@
+{
+  "note": "runtime code read from public chains; codeHash = keccak256(runtime). Local tests vm.etch these at their canonical addresses. Entries with committed=false (GPL-3.0) are fetched by --fetch-uncommitted and checked against codeHash.",
+  "contracts": [
+    {
+      "name": "SafeSingletonFactory",
+      "address": "0x914d7Fec6aaC8cd542e72Bca78B30650d45643d7",
+      "codeHash": "0x2fa86add0aed31f33a762c9d88e807c475bd51d0f52bd0955754b2608f7e4989",
+      "licence": "MIT",
+      "committed": true,
+      "runtime": "runtime/SafeSingletonFactory.hex",
+      "addressSource": "safe-global/safe-singleton-factory",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "EntryPointV07",
+      "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+      "codeHash": "0x8db5ff695839d655407cc8490bb7a5d82337a86a6b39c3f0258aa6c3b582fc58",
+      "licence": "GPL-3.0",
+      "committed": false,
+      "runtime": "runtime-uncommitted/EntryPointV07.hex",
+      "addressSource": "eth-infinitism/account-abstraction v0.7.0",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "SenderCreatorV07",
+      "address": "0xEFC2c1444eBCC4Db75e7613d20C6a62fF67A167C",
+      "codeHash": "0x283c9d14378f5f4c4e24045b87d621d48443fa5b4af7dd7180a599b3756a7689",
+      "licence": "GPL-3.0",
+      "committed": false,
+      "runtime": "runtime-uncommitted/SenderCreatorV07.hex",
+      "addressSource": "created by EntryPoint v0.7 at nonce 1",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "Safe4337Module",
+      "address": "0x75cf11467937ce3F2f357CE24ffc3DBF8fD5c226",
+      "codeHash": "0x2aea997c4e3cf0e2f333025372e219abcfde81c21fc2f8fb066414a5685dd3e0",
+      "licence": "LGPL-3.0-only",
+      "committed": true,
+      "runtime": "runtime/Safe4337Module.hex",
+      "addressSource": "safe-modules-deployments safe-4337-module/v0.3.0",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "SafeModuleSetup",
+      "address": "0x2dd68b007B46fBe91B9A7c3EDa5A7a1063cB5b47",
+      "codeHash": "0xaf2d170bb766d2773c3fa88717f5b3599827478074d3767d1dee55e5c2f3fbcb",
+      "licence": "LGPL-3.0-only",
+      "committed": true,
+      "runtime": "runtime/SafeModuleSetup.hex",
+      "addressSource": "safe-modules-deployments safe-4337-module/v0.3.0",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "SafeWebAuthnSignerFactory",
+      "address": "0x1d31F259eE307358a26dFb23EB365939E8641195",
+      "codeHash": "0x655b1f71eedf5aa223c8a7f5fc70f140a6475259a030829bc731642e181e4853",
+      "licence": "LGPL-3.0-only",
+      "committed": true,
+      "runtime": "runtime/SafeWebAuthnSignerFactory.hex",
+      "addressSource": "safe-modules-deployments safe-passkey-module/v0.2.1",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "SafeWebAuthnSignerSingleton",
+      "address": "0x4E27b51350e6c2083EE19011120F50DAfEc5CA50",
+      "codeHash": "0x2f10c1deb6dc4c1756da418188d9a5c46ebb9c63080bc7906512f5e8539b2aff",
+      "licence": "LGPL-3.0-only",
+      "committed": true,
+      "runtime": "runtime/SafeWebAuthnSignerSingleton.hex",
+      "addressSource": "SafeWebAuthnSignerFactory.SINGLETON() on chain",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "SafeWebAuthnSharedSigner",
+      "address": "0x94a4F6affBd8975951142c3999aEAB7ecee555c2",
+      "codeHash": "0xeaa32d0280053e2feea48a7c3fa15a535cd07c23ff60c9469cfa1999533e9332",
+      "licence": "LGPL-3.0-only",
+      "committed": true,
+      "runtime": "runtime/SafeWebAuthnSharedSigner.hex",
+      "addressSource": "safe-modules-deployments safe-passkey-module/v0.2.1",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    },
+    {
+      "name": "DaimoP256Verifier",
+      "address": "0xc2b78104907F722DABAc4C69f826a522B2754De4",
+      "codeHash": "0x3cd725b6ba67b40b7979190c41a015e82cf21e098eb61832ba623f8538bab7fc",
+      "licence": "MIT",
+      "committed": true,
+      "runtime": "runtime/DaimoP256Verifier.hex",
+      "addressSource": "safe-modules-deployments safe-passkey-module/v0.2.1",
+      "identicalOnChains": [
+        1,
+        8453,
+        84532,
+        4663,
+        46630
+      ]
+    }
+  ]
+}
