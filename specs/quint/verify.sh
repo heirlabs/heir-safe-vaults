@@ -80,5 +80,40 @@ while read -r mut inv; do
   else log stage5-mutants.txt "RESULT: mutant $mut ERROR (no counterexample)"; FAIL=1; fi
 done < mutants.txt
 
+# ---------------- heir_release (PR-1b) ----------------
+if [ -f heir_release.qnt ]; then
+  B_HEIR="owners <= 4 initial (alice, bob, carol, dave) plus heirs h1, h2; heirs drawn from {bob, h1, h2, 0x0}; other module m4337; salts {1..4}; MAX_HEIRS 3; MAX_OWNERS 5; time grid {1s, 14d-1s, 14d, 14d+1s, 30d, 180d-1s, 180d, 194d-1s, 194d, 194d+1s}"
+  hdr "heir stage 2: typecheck, test" "$B_HEIR" heir-stage2-typecheck-test.txt
+  for f in heir_release.qnt heir_instances.qnt; do
+    run_cmd heir-stage2-typecheck-test.txt "typecheck $f" $QUINT typecheck "$f" || FAIL=1
+  done
+  run_cmd heir-stage2-typecheck-test.txt "scenario tests (run ...Test)" $QUINT test --main=heir --seed="$SEED" heir_instances.qnt || FAIL=1
+
+  hdr "heir stage 3: quint run" "$B_HEIR; max-samples=$RUN_SAMPLES; max-steps=$RUN_STEPS" heir-stage3-run.txt
+  run_cmd heir-stage3-run.txt "simulation, all invariants" $QUINT run --main=heir --invariant=allInvariants \
+    --max-samples="$RUN_SAMPLES" --max-steps="$RUN_STEPS" --seed="$SEED" heir_instances.qnt || FAIL=1
+  for w in W_neverReleased W_neverSoloCancel W_neverSync W_neverRouteB W_neverThirdSolo; do
+    if run_cmd heir-stage3-run.txt "witness $w (must be violated)" $QUINT run --main=heir --invariant="$w" \
+        --max-samples="$RUN_SAMPLES" --max-steps="$RUN_STEPS" --seed="$SEED" heir_instances.qnt; then
+      log heir-stage3-run.txt "RESULT: witness $w NOT reached: model too weak"; FAIL=1
+    elif echo "$LAST_OUT" | grep -q -E "violation|violated"; then log heir-stage3-run.txt "RESULT: witness $w reached (expected)"
+    else log heir-stage3-run.txt "RESULT: witness $w ERROR"; FAIL=1; fi
+  done
+
+  # Stage 5 for the module: mutants by simulation (Apalache on the full module model is future work).
+  hdr "heir stage 5: module mutants by simulation (each must fail)" "$B_HEIR; max-samples=$RUN_SAMPLES; max-steps=$RUN_STEPS" heir-stage5-mutants.txt
+  while read -r mut inv; do
+    [ -z "$mut" ] && continue
+    if run_cmd heir-stage5-mutants.txt "mutant $mut against $inv" $QUINT run --main="hmut_$mut" --invariant="$inv" \
+        --max-samples="$RUN_SAMPLES" --max-steps="$RUN_STEPS" --seed="$SEED" heir_instances.qnt; then
+      # Random simulation missed it: the mutant must then fail at least one scenario test.
+      if run_cmd heir-stage5-mutants.txt "mutant $mut: scenario tests (must fail)" $QUINT test --main="hmut_$mut" heir_instances.qnt; then
+        log heir-stage5-mutants.txt "RESULT: mutant $mut SURVIVED"; FAIL=1
+      else log heir-stage5-mutants.txt "RESULT: mutant $mut killed by scenario test (simulation missed it)"; fi
+    elif echo "$LAST_OUT" | grep -q -E "violation|violated"; then log heir-stage5-mutants.txt "RESULT: mutant $mut killed"
+    else log heir-stage5-mutants.txt "RESULT: mutant $mut ERROR (no counterexample)"; FAIL=1; fi
+  done < heir_mutants.txt
+fi
+
 echo "overall: $([ $FAIL -eq 0 ] && echo PASS || echo FAIL)" | tee -a "$EV/stage5-mutants.txt"
 exit $FAIL
