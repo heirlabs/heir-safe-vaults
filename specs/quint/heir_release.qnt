@@ -54,7 +54,7 @@ module heir_release {
     usedSalts: Set[int], saltReused: bool, heirLeak: bool, releasedEventHeirs: bool,
     usedDigests: Set[(str, int)], replayed: bool, deadlineOk: bool,
     rbConsent: int, rbThreshold: int, doubleSolo: bool, t1Solo: bool,
-    fin: { releaseAt: int, startCheckIn: int, activity: bool, heirs: Set[str], ht: int,
+    fin: { releaseAt: int, startCheckIn: int, activity: bool, netChange: bool, heirs: Set[str], ht: int,
            preimageMatch: bool, onlyOwnerSelectors: bool },
     modEnabledAtAct: bool, startAllowedOk: bool, cfgPath: str,
   }
@@ -65,7 +65,7 @@ module heir_release {
   var preimageKnown: bool     // HEIR's encrypted copy or the owner's export is available
 
   pure val NOPRE: Preimage = { heirs: Set(), ht: 0, salt: 0 }
-  pure val NOFIN = { releaseAt: 0, startCheckIn: 0, activity: false, heirs: Set(), ht: 0,
+  pure val NOFIN = { releaseAt: 0, startCheckIn: 0, activity: false, netChange: false, heirs: Set(), ht: 0,
                      preimageMatch: true, onlyOwnerSelectors: true }
 
   def validHeirs(p: Preimage): bool = and {
@@ -74,6 +74,11 @@ module heir_release {
     p.ht >= 1, p.ht <= C::countIn(p.heirs),
   }
   def pending: bool = hv.releaseAt != 0 and now <= hv.releaseAt + WINDOW
+  // Read-only views of the Safe state for vault_lifecycle.qnt (the alias C is not visible outside this module).
+  def safeOwners: Set[str] = C::owners
+  def safeThreshold: int = C::threshold
+  def safeNonce: int = C::nonce
+  def safeModules: Set[str] = C::modules
   def ownerCount: int = C::countIn(C::owners)
 
   // _thresholdCheckIn (build spec 2.1). nextNonce, nextOwners, nextThreshold: the Safe state after
@@ -166,7 +171,8 @@ module heir_release {
       not(enable) implies C::modules.contains(MOD),
       any {
         all { path == "safeTx", C::execTransaction(op, approvals),
-              hv' = { ...checkedIn(C::nonce + 1, C::owners, C::threshold), configured: true, released: false, commit: p } },
+              hv' = { ...checkedIn(C::nonce + 1, C::owners, C::threshold), configured: true, released: false, commit: p,
+                      releaseAt: if (HMUT == "configure_keeps_pending") hv.releaseAt else 0 } },
         all { path == "module", m != MOD, C::modules.contains(m), C::execFromModule(m, op),
               hv' = { ...checkedIn(C::nonce, C::owners, C::threshold), configured: true, released: false, commit: p } },
         all { path == "outsider", HMUT == "configure_by_outsider", not(enable), C::coreUnchanged("outsider"),
@@ -191,14 +197,18 @@ module heir_release {
   }
 
   // checkInWithSignatures (Route B): anyone relays; executor is address(0).
-  action checkInRouteB(sigs: str -> str, deadline: int, nonceUsed: int): bool = all {
+  // Every guard of checkInWithSignatures, as one predicate (used by the action and by T3 below).
+  def routeBGuards(sigs: str -> str, deadline: int, nonceUsed: int): bool = and {
     hv.configured,
+    HMUT != "routeb_gated_by_module_guard" or C::moduleGuard == "none",
     val required = if (HMUT == "single_owner_checkin") C::threshold - 1 else C::threshold
     val sigOk = checkSignatures(C::sigDomain, C::owners, required, 0, sigs, C::approved, ZERO)
     val cap = if (HMUT == "deadline_beyond_cap") MAX_DEADLINE + 1 else MAX_DEADLINE
+    and { sigOk, now <= deadline, deadline <= now + cap, nonceUsed == hv.checkInNonce },
+  }
+  action checkInRouteB(sigs: str -> str, deadline: int, nonceUsed: int): bool = all {
+    routeBGuards(sigs, deadline, nonceUsed),
     all {
-      sigOk, now <= deadline, deadline <= now + cap,
-      nonceUsed == hv.checkInNonce,
       C::coreUnchanged("routeB"),
       hv' = { ...checkedIn(C::nonce, C::owners, C::threshold),
               checkInNonce: if (HMUT == "replayed_checkin") hv.checkInNonce else hv.checkInNonce + 1 },
@@ -298,19 +308,23 @@ module heir_release {
   }
 
   // finalizeRelease(safe, heirs, heirThreshold, salt): anyone holding the preimage. First _sync.
+  // Guards of the finalize branch that is not a check-in (everything but the _sync test).
+  def finalizeGuards(p: Preimage): bool = and {
+    hv.releaseAt != 0,
+    if (HMUT == "finalize_before_194") now >= hv.releaseAt - 1 else now >= hv.releaseAt,
+    HMUT == "finalize_after_window" or now <= hv.releaseAt + WINDOW,
+    C::modules.contains(MOD), C::moduleGuard == "none", ownerCount <= MAX_OWNERS,
+    // reveal: keccak256(abi.encode(heirs, heirThreshold, salt)) == commitment
+    if (HMUT == "wrong_preimage") (p.heirs == hv.commit.heirs and p.ht == hv.commit.ht) else p == hv.commit,
+    validHeirs(p),
+  }
   action finalizeRelease(p: Preimage): bool = all {
     hv.configured, not(hv.released), preimageKnown,
     if (activity) all {
       C::coreUnchanged("finalize"),
       hv' = checkedIn(C::nonce, C::owners, C::threshold), g' = gCheckIn("sync"),
     } else all {
-      hv.releaseAt != 0,
-      if (HMUT == "finalize_before_194") now >= hv.releaseAt - 1 else now >= hv.releaseAt,
-      HMUT == "finalize_after_window" or now <= hv.releaseAt + WINDOW,
-      C::modules.contains(MOD), C::moduleGuard == "none", ownerCount <= MAX_OWNERS,
-      // reveal: keccak256(abi.encode(heirs, heirThreshold, salt)) == commitment
-      if (HMUT == "wrong_preimage") (p.heirs == hv.commit.heirs and p.ht == hv.commit.ht) else p == hv.commit,
-      validHeirs(p),
+      finalizeGuards(p),
       val newOwners = if (HMUT == "swap_leaves_old_owner" and C::owners.exclude(p.heirs) != Set())
                         p.heirs.union(Set(C::owners.exclude(p.heirs).fold("", (acc, o) => o)))
                       else p.heirs
@@ -319,8 +333,8 @@ module heir_release {
         // checks-effects-interactions (B4): effects first; the model step is atomic
         hv' = { ...hv, released: true, configured: false, releaseAt: 0, commit: NOPRE },
         g' = { ...gStep("finalize"),
-               fin: { releaseAt: hv.releaseAt, startCheckIn: g.startCheckIn,
-                      activity: g.activitySinceStart or C::owners != g.startOwners or C::threshold != g.startThreshold,
+               fin: { releaseAt: hv.releaseAt, startCheckIn: g.startCheckIn, activity: g.activitySinceStart,
+                      netChange: C::owners != g.startOwners or C::threshold != g.startThreshold,
                       heirs: p.heirs, ht: p.ht, preimageMatch: p == hv.commit, onlyOwnerSelectors: true },
                modEnabledAtAct: C::modules.contains(MOD),
                // Released(safe, heirThreshold): no heirs (Lex ruling, point 4)
@@ -369,6 +383,50 @@ module heir_release {
     }
   }
 
+  // Reduced step for Apalache (quint verify): same actions and guards, smaller nondeterminism.
+  //  - time deltas {14d, 180d} only (the full boundary grid is covered by `step`, tests and simulation)
+  //  - signature bundles: owners sign with ecdsa, optionally one entry replaced by a bad kind
+  //    (all signature kinds are verified on the core instances `core_sigs` and by simulation here)
+  //  - one heir set and threshold drawn from HEIRS_DOM, salts {1, 2}
+  action stepV = {
+    nondet k = C::OP_KINDS.oneOf()
+    nondet a = C::addrs.union(OTHER_MODULES).union(Set(MOD)).union(C::GUARDS).oneOf()
+    nondet b = C::addrs.oneOf()
+    nondet t = 0.to(3).oneOf()
+    nondet approvals = 0.to(3).oneOf()
+    nondet m = OTHER_MODULES.oneOf()
+    nondet o = OC.oneOf()
+    nondet dt = Set(DELAY, INACTIVITY).oneOf()
+    nondet hs = HEIRS_DOM.powerset().oneOf()
+    nondet ht = 1.to(2).oneOf()
+    nondet salt = Set(1, 2).oneOf()
+    nondet path = Set("safeTx", "module").oneOf()
+    nondet enable = Set(true, false).oneOf()
+    nondet signers = C::sigDomain.powerset().oneOf()
+    nondet bad = Set("none", "forged", "c1271_revert").oneOf()
+    nondet badWho = C::sigDomain.oneOf()
+    val sigs = C::sigDomain.mapBy(x => if (x == badWho and bad != "none" and signers.contains(x)) bad
+                                       else if (signers.contains(x)) "ecdsa" else "none")
+    nondet dl = Set(now, now + MAX_DEADLINE).oneOf()
+    nondet nb = Set(hv.checkInNonce).oneOf()
+    nondet nc = Set(hv.cancelNonce).oneOf()
+    nondet reveal = Set(hv.commit, { heirs: hs, ht: ht, salt: salt }).oneOf()
+    val op = { kind: k, a: a, b: b, t: t }
+    any {
+      safeTx(op, approvals),
+      otherModuleTx(m, op),
+      tick(dt),
+      configure(path, approvals, m, { heirs: hs, ht: ht, salt: salt }, enable),
+      checkInRouteA(path, approvals, m),
+      checkInRouteB(sigs, dl, nb),
+      startRelease,
+      cancelBySafe(approvals),
+      cancelByOwner(o),
+      cancelSigned(o, "ecdsa", dl, nc),
+      finalizeRelease(reveal),
+    }
+  }
+
   // ---------------- Invariants ----------------
   // H1 right after finalize: owners == heirs, threshold == heirThreshold, configured = false.
   val H1_releasedToHeirs = g.act == "finalize" implies
@@ -381,7 +439,7 @@ module heir_release {
   val H2_finalizeTiming = g.act == "finalize" implies and {
     g.fin.releaseAt <= now, now <= g.fin.releaseAt + WINDOW,
     g.fin.releaseAt >= g.fin.startCheckIn + INACTIVITY + DELAY,
-    not(g.fin.activity),
+    not(g.fin.activity), not(g.fin.netChange),
   }
   // H2b liveness moves only by threshold causes; Route B only with a real threshold of consents.
   val H2b_liveness = hv.lastCheckIn != g.prevLastCheckIn implies and {
@@ -396,6 +454,27 @@ module heir_release {
   val H5_onlySafeConfigures = Set("safeTx", "module", "setup").contains(g.cfgPath)
   // H6 the module triggers only owner-management selectors (modules and guards untouched).
   val H6_onlyOwnerSelectors = g.act == "finalize" implies C::modules == C::prevModules
+  // H15 configure (and so migrateModule) clears a pending release: a new commitment starts a new cycle.
+  val H15_configureClearsPending = g.act == "configure" implies hv.releaseAt == 0
+  // H3 at most one pending release: there is one `releaseAt` slot, and it is only set while configured.
+  val H3_onePending = hv.releaseAt != 0 implies (hv.configured and not(hv.released))
+  // H7 a NET change of the owner set or threshold between startRelease and finalize stops the release
+  // (finalize turns into a check-in); an A -> B -> A change is not net. The cancel half of H7 (a removed
+  // owner cannot cancel, a new owner can) is the guard `C::owners.contains(o)` of cancelByOwner and cancelSigned.
+  val H7_netChangeStopsFinalize = g.act == "finalize" implies not(g.fin.netChange)
+  // H11 no module state blocks disableModule: a Safe tx that disables the module is available whenever the
+  // Safe's own rules allow it. No Safe action reads module state, so this is by construction in the model.
+  val H11_disableNeverBlockedByModule = C::modules.contains(MOD) implies
+    C::opOk(C::core, { kind: "disableModule", a: MOD, b: ZERO, t: 0 })
+  // T1 (conditional, B6): after startRelease, with no activity, the window open, module enabled, module guard
+  // zero, owners <= MAX_OWNERS and valid heirs, the swap is executable. Finalize is not stuck.
+  val T1_finalizeNotStuck =
+    (hv.configured and not(hv.released) and preimageKnown and not(activity) and finalizeGuards(hv.commit)) implies
+      C::swapOwnersOk(MOD, hv.commit.heirs, hv.commit.ht)
+  // T3 module level: Route B check-in is enabled whenever the vault is configured and the owners can sign,
+  // whatever the tx guard, the module guard (mutant routeb_gated_by_module_guard) or other modules do.
+  val T3_routeBEnabled = hv.configured implies
+    routeBGuards(C::sigDomain.mapBy(x => if (C::owners.contains(x)) "ecdsa" else "none"), now + MAX_DEADLINE, hv.checkInNonce)
   // H8 time never decreases (assumption on block.timestamp).
   val H8_timeMonotone = now >= g.prevNow
   // H9 per cycle: each owner at most one solo cancel, at most 3 in total, no start before cooldown
@@ -418,7 +497,8 @@ module heir_release {
 
   val allInvariants = and {
     H1_releasedToHeirs, H2_finalizeTiming, H2b_liveness, H2c_noReplay, H4p_enabledAtAct,
-    H5_onlySafeConfigures, H6_onlyOwnerSelectors, H8_timeMonotone, H9_soloBudget, T2b_postpone,
+    H3_onePending, H15_configureClearsPending, H5_onlySafeConfigures, H6_onlyOwnerSelectors, H7_netChangeStopsFinalize,
+    H8_timeMonotone, H9_soloBudget, H11_disableNeverBlockedByModule, T1_finalizeNotStuck, T3_routeBEnabled, T2b_postpone,
     H12_noHeirLeak, H13_freshSalt, H14_exactReveal, coreInvariants,
   }
 

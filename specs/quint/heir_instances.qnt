@@ -24,3 +24,13 @@ module hmut_heirs_in_released_event { import heir_release(OC = Set("alice", "bob
 module hmut_salt_reused { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "salt_reused").* from "./heir_release" }
 module hmut_wrong_preimage { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "wrong_preimage").* from "./heir_release" }
 module hmut_count_only_sync { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "count_only_sync").* from "./heir_release" }
+module hmut_routeb_gated_by_module_guard { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "routeb_gated_by_module_guard").* from "./heir_release" }
+
+module hmut_configure_keeps_pending { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "configure_keeps_pending").* from "./heir_release" }
+// Reduced instance for Apalache (stage 4 of the heir model): owners <= 3, heirs <= 2, stepV.
+// verify.sh runs it with `--init=init --step=stepV`. Same invariants as `heir`; bounds in the evidence file.
+module heir_small { import heir_release(OC = Set("alice", "bob", "carol", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol"), HEIRS_DOM = Set("h1", "h2", "bob"), OTHER_MODULES = Set("m4337"), HMUT = "none").* from "./heir_release" }
+
+// Lifecycle instances (vault_lifecycle.qnt): "lifecycle" is the real model, lmut_* the stored mutants.
+module lifecycle { import vault_lifecycle(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2"), OTHER_MODULES = Set("m4337"), HMUT = "none").* from "./vault_lifecycle" }
+module lmut_configure_keeps_pending { import vault_lifecycle(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2"), OTHER_MODULES = Set("m4337"), HMUT = "configure_keeps_pending").* from "./vault_lifecycle" }

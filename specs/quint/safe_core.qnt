@@ -174,10 +174,14 @@ module safe_core {
   }
   // The HEIR module's owner swap (build spec 2.3): addOwnerWithThreshold, removeOwner and
   // changeThreshold, each through execTransactionFromModule, in one transaction. No nonce bump.
-  action moduleSwapOwners(m: str, newOwners: Set[str], newThreshold: int): bool = all {
+  // Preconditions of the module's three-call owner swap (addOwnerWithThreshold, removeOwner, changeThreshold).
+  def swapOwnersOk(m: str, newOwners: Set[str], newThreshold: int): bool = and {
     modules.contains(m), moduleGuard != "reverting",
     newOwners != Set(), newOwners.forall(o => addrs.contains(o) and validOwnerAddr(o)),
     newThreshold >= 1, newThreshold <= countIn(newOwners),
+  }
+  action moduleSwapOwners(m: str, newOwners: Set[str], newThreshold: int): bool = all {
+    swapOwnersOk(m, newOwners, newThreshold),
     setCore({ ...core, owners: newOwners, threshold: newThreshold }),
     nonce' = nonce, lastExecutedNonce' = lastExecutedNonce, execCount' = execCount,
     approved' = approved, singleton' = singleton, lastPath' = "module", prevModules' = modules,

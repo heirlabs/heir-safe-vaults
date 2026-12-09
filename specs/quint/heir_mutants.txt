@@ -19,3 +19,5 @@ heirs_in_released_event H12_noHeirLeak
 salt_reused H13_freshSalt
 wrong_preimage H14_exactReveal
 count_only_sync H2_finalizeTiming
+routeb_gated_by_module_guard T3_routeBEnabled
+configure_keeps_pending H15_configureClearsPending

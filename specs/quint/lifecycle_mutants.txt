@@ -1,0 +1,1 @@
+configure_keeps_pending L2_oldPendingDoesNotCarryOver
