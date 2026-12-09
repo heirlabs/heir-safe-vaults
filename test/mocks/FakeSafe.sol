@@ -28,7 +28,14 @@ contract FakeSafe {
         return 1;
     }
 
-    function nonce() external pure returns (uint256) {
+    bool public nonceReverts;
+
+    function breakNonce() external {
+        nonceReverts = true;
+    }
+
+    function nonce() external view returns (uint256) {
+        require(!nonceReverts, "hostile");
         return 0;
     }
 

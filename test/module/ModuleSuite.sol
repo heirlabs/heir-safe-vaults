@@ -112,10 +112,11 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
     }
 
     // ---- review R7.6: T1 to T4 ----
-    /// T1 (F13): configure refuses anything that does not report Safe 1.5.x.
+    /// T1 (F13): configure refuses anything that does not report Safe 1.5.x. "1.50.0" and "1.5x" need the "." after
+    /// the 5 (review N9).
     function test_ConfigureRefusesASafeThatIsNot15() public {
         bytes memory cfg = abi.encodeCall(IHeirReleaseModule.configure, (keccak256("c")));
-        string[3] memory bad = ["1.4.1", "1.5", "2.5.0"];
+        string[5] memory bad = ["1.4.1", "1.5", "2.5.0", "1.50.0", "1.5x"];
         for (uint256 i = 0; i < bad.length; i++) {
             FakeSafe fake = new FakeSafe(bad[i]);
             (bool ok, bytes memory ret) = fake.call(address(module), cfg);
@@ -273,6 +274,36 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         assertTrue(ok);
         assertFalse(activity);
         assertEq(keccak256(abi.encode(module.vaultOf(address(safe)))), keccak256(abi.encode(before)));
+    }
+
+    /// Review N10, locked in: a configured contract that is not a real Safe can make `sync` on ITS OWN address revert
+    /// (here `nonce()` reverts). No other vault is affected, but a batched relayer call would fail as a whole, so the
+    /// relayer calls `sync` once per Safe (or wraps each call in try/catch) and never batches it.
+    function test_SyncCanRevertOnlyForAHostileConfiguredContract() public {
+        FakeSafe hostile = new FakeSafe("1.5.0");
+        (bool ok,) = hostile.call(address(module), abi.encodeCall(IHeirReleaseModule.configure, (keccak256("c"))));
+        assertTrue(ok);
+        hostile.breakNonce();
+        (bool synced,) = _syncCall(address(hostile));
+        assertFalse(synced, "sync reverts for the hostile contract's own vault");
+        (ISafe safe,) = _std();
+        (synced,) = _syncCall(address(safe));
+        assertTrue(synced, "a real Safe's vault is unaffected");
+    }
+
+    /// Review R8.3.3, locked in: any observed change counts, even if it is later reversed. A transient owner add seen
+    /// by `sync` resets liveness for the full period. It only delays heirs; it never lets anyone take the Safe.
+    function test_SyncCountsATransientOwnerChangeItObserves() public {
+        (ISafe safe, uint256[] memory ks) = _std();
+        _enableOtherAndSettle(safe, ks);
+        _toPending(safe);
+        _viaOther(safe, abi.encodeCall(ISafe.addOwnerWithThreshold, (address(0x9999), 2)));
+        (, bool activity) = _syncCall(address(safe));
+        assertTrue(activity, "state B was observed");
+        _viaOther(safe, abi.encodeWithSignature("removeOwner(address,address,uint256)", address(1), address(0x9999), 2));
+        HeirReleaseModule.VaultView memory v = module.vaultOf(address(safe));
+        assertEq(v.releaseAt, 0, "the pending release was cleared");
+        assertEq(v.lastCheckIn, block.timestamp, "liveness reset for the full period");
     }
 
     function test_SyncRefusesDelegatecall() public {
