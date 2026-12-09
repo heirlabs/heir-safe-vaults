@@ -1,0 +1,12 @@
+# stage 4 (extra, Mac Studio only): bounded verify at 6 steps
+model-only, not a Solidity proof
+date_utc: 2026-12-09 (run started 13:17 WET, finished 13:25:58 WET)
+quint: 0.33.1, apalache 0.62.4, java: openjdk version "21.0.10" 2026-01-20
+host: Darwin arm64 (Mac Studio)
+bounds: owners <= 3; modules <= 2; structural action set; max-steps=6
+
+$ quint verify --main=core_struct --invariant=allInvariants --max-steps=6 core_instances.qnt
+The outcome is: NoError                                           I@13:25:58.652
+[ok] No violation found (501174ms).
+real 502.17
+rc=0
