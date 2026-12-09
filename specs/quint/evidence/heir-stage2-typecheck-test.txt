@@ -1,6 +1,6 @@
 # heir stage 2: typecheck, test
 model-only, not a Solidity proof
-date_utc: 2026-12-09T13:36:47Z
+date_utc: 2026-12-09T15:28:20Z
 quint: 0.33.1
 apalache: 0.62.4 (quint default)
 java: openjdk version "21.0.10" 2026-01-20
@@ -46,6 +46,10 @@ $ quint test --main=heir --seed=0x48454952 heir_instances.qnt
     ok heir::heir_release::staleReenableWithoutConfigureImpossibleTest passed 1 test(s)
     ok heir::heir_release::reenableWithConfigureClearsTest passed 1 test(s)
     ok heir::heir_release::invalidHeirsBlockFinalizeTest passed 1 test(s)
-  28 passing (1242ms)
-exit_code: 0  seconds: 3
+    ok heir::heir_release::abaOwnerChangeIsNotActivityTest passed 1 test(s)
+    ok heir::heir_release::abaThresholdIsNotActivityTest passed 1 test(s)
+    ok heir::heir_release::swapOwnerIsActivityTest passed 1 test(s)
+    ok heir::heir_release::netThresholdChangeIsActivityTest passed 1 test(s)
+  32 passing (1752ms)
+exit_code: 0  seconds: 4
 

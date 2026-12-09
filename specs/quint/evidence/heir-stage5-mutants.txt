@@ -1,6 +1,6 @@
 # heir stage 5: module mutants by simulation (each must fail)
 model-only, not a Solidity proof
-date_utc: 2026-12-09T13:37:43Z
+date_utc: 2026-12-09T15:39:49Z
 quint: 0.33.1
 apalache: 0.62.4 (quint default)
 java: openjdk version "21.0.10" 2026-01-20
@@ -10,57 +10,57 @@ seed: 0x48454952
 
 ## mutant single_owner_checkin against H2b_liveness
 $ quint run --main=hmut_single_owner_checkin --invariant=H2b_liveness --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (338ms at 488 traces/second).
+[violation] Found an issue (353ms at 467 traces/second).
 error: Invariant violated
-exit_code: 1  seconds: 1
+exit_code: 1  seconds: 2
 
 RESULT: mutant single_owner_checkin killed
 ## mutant solo_cancel_resets_liveness against H2b_liveness
 $ quint run --main=hmut_solo_cancel_resets_liveness --invariant=H2b_liveness --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (63ms at 32 traces/second).
+[violation] Found an issue (75ms at 27 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 2
 
 RESULT: mutant solo_cancel_resets_liveness killed
 ## mutant global_budget against H9_soloBudget
 $ quint run --main=hmut_global_budget --invariant=H9_soloBudget --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (71ms at 85 traces/second).
+[violation] Found an issue (78ms at 77 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 1
 
 RESULT: mutant global_budget killed
 ## mutant unlimited_solo against H9_soloBudget
 $ quint run --main=hmut_unlimited_solo --invariant=H9_soloBudget --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (28498ms at 596 traces/second).
+[violation] Found an issue (27008ms at 629 traces/second).
 error: Invariant violated
-exit_code: 1  seconds: 30
+exit_code: 1  seconds: 29
 
 RESULT: mutant unlimited_solo killed
 ## mutant cancel_sig_replayed against H2c_noReplay
 $ quint run --main=hmut_cancel_sig_replayed --invariant=H2c_noReplay --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (1503ms at 579 traces/second).
+[violation] Found an issue (1475ms at 590 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 3
 
 RESULT: mutant cancel_sig_replayed killed
 ## mutant finalize_before_194 against H2_finalizeTiming
 $ quint run --main=hmut_finalize_before_194 --invariant=H2_finalizeTiming --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (6822ms at 611 traces/second).
+[violation] Found an issue (6788ms at 614 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 8
 
 RESULT: mutant finalize_before_194 killed
 ## mutant finalize_after_window against H2_finalizeTiming
 $ quint run --main=hmut_finalize_after_window --invariant=H2_finalizeTiming --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (1150ms at 501 traces/second).
+[violation] Found an issue (982ms at 587 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 3
 
 RESULT: mutant finalize_after_window killed
 ## mutant no_sync against H2_finalizeTiming
 $ quint run --main=hmut_no_sync --invariant=H2_finalizeTiming --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[ok] No violation found (33966ms at 589 traces/second).
-exit_code: 0  seconds: 35
+[ok] No violation found (28720ms at 696 traces/second).
+exit_code: 0  seconds: 30
 
 ## mutant no_sync: scenario tests (must fail)
 $ quint test --main=hmut_no_sync heir_instances.qnt
@@ -89,15 +89,17 @@ $ quint test --main=hmut_no_sync heir_instances.qnt
     ok hmut_no_sync::heir_release::staleReenableWithoutConfigureImpossibleTest passed 1 test(s)
     ok hmut_no_sync::heir_release::reenableWithConfigureClearsTest passed 10000 test(s)
     ok hmut_no_sync::heir_release::invalidHeirsBlockFinalizeTest passed 1 test(s)
-  25 passing (2622ms)
+    ok hmut_no_sync::heir_release::abaOwnerChangeIsNotActivityTest passed 1 test(s)
+    ok hmut_no_sync::heir_release::abaThresholdIsNotActivityTest passed 1 test(s)
+  27 passing (3041ms)
 error: Tests failed
-exit_code: 1  seconds: 4
+exit_code: 1  seconds: 5
 
 RESULT: mutant no_sync killed by scenario test (simulation missed it)
 ## mutant nonce_only_sync against H2_finalizeTiming
 $ quint run --main=hmut_nonce_only_sync --invariant=H2_finalizeTiming --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[ok] No violation found (36136ms at 553 traces/second).
-exit_code: 0  seconds: 37
+[ok] No violation found (31899ms at 627 traces/second).
+exit_code: 0  seconds: 33
 
 ## mutant nonce_only_sync: scenario tests (must fail)
 $ quint test --main=hmut_nonce_only_sync heir_instances.qnt
@@ -128,15 +130,17 @@ $ quint test --main=hmut_nonce_only_sync heir_instances.qnt
     ok hmut_nonce_only_sync::heir_release::staleReenableWithoutConfigureImpossibleTest passed 1 test(s)
     ok hmut_nonce_only_sync::heir_release::reenableWithConfigureClearsTest passed 10000 test(s)
     ok hmut_nonce_only_sync::heir_release::invalidHeirsBlockFinalizeTest passed 1 test(s)
-  27 passing (2687ms)
+    ok hmut_nonce_only_sync::heir_release::abaOwnerChangeIsNotActivityTest passed 1 test(s)
+    ok hmut_nonce_only_sync::heir_release::abaThresholdIsNotActivityTest passed 1 test(s)
+  29 passing (3254ms)
 error: Tests failed
-exit_code: 1  seconds: 4
+exit_code: 1  seconds: 5
 
 RESULT: mutant nonce_only_sync killed by scenario test (simulation missed it)
 ## mutant stale_pending_reenable against H2_finalizeTiming
 $ quint run --main=hmut_stale_pending_reenable --invariant=H2_finalizeTiming --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[ok] No violation found (33767ms at 592 traces/second).
-exit_code: 0  seconds: 35
+[ok] No violation found (30925ms at 647 traces/second).
+exit_code: 0  seconds: 33
 
 ## mutant stale_pending_reenable: scenario tests (must fail)
 $ quint test --main=hmut_stale_pending_reenable heir_instances.qnt
@@ -167,78 +171,141 @@ $ quint test --main=hmut_stale_pending_reenable heir_instances.qnt
     ok hmut_stale_pending_reenable::heir_release::disabledModuleCannotStartTest passed 1 test(s)
     ok hmut_stale_pending_reenable::heir_release::reenableWithConfigureClearsTest passed 10000 test(s)
     ok hmut_stale_pending_reenable::heir_release::invalidHeirsBlockFinalizeTest passed 1 test(s)
-  27 passing (2790ms)
+    ok hmut_stale_pending_reenable::heir_release::abaOwnerChangeIsNotActivityTest passed 1 test(s)
+    ok hmut_stale_pending_reenable::heir_release::abaThresholdIsNotActivityTest passed 1 test(s)
+    ok hmut_stale_pending_reenable::heir_release::swapOwnerIsActivityTest passed 1 test(s)
+    ok hmut_stale_pending_reenable::heir_release::netThresholdChangeIsActivityTest passed 1 test(s)
+  31 passing (3076ms)
 error: Tests failed
 exit_code: 1  seconds: 4
 
 RESULT: mutant stale_pending_reenable killed by scenario test (simulation missed it)
 ## mutant swap_leaves_old_owner against H1_releasedToHeirs
 $ quint run --main=hmut_swap_leaves_old_owner --invariant=H1_releasedToHeirs --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (5504ms at 557 traces/second).
+[violation] Found an issue (4677ms at 656 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 7
 
 RESULT: mutant swap_leaves_old_owner killed
 ## mutant configure_by_outsider against H5_onlySafeConfigures
 $ quint run --main=hmut_configure_by_outsider --invariant=H5_onlySafeConfigures --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (61ms at 33 traces/second).
+[violation] Found an issue (70ms at 29 traces/second).
 error: Invariant violated
-exit_code: 1  seconds: 2
+exit_code: 1  seconds: 1
 
 RESULT: mutant configure_by_outsider killed
 ## mutant replayed_checkin against H2c_noReplay
 $ quint run --main=hmut_replayed_checkin --invariant=H2c_noReplay --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (1615ms at 572 traces/second).
+[violation] Found an issue (1544ms at 598 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 3
 
 RESULT: mutant replayed_checkin killed
 ## mutant deadline_beyond_cap against H2c_noReplay
 $ quint run --main=hmut_deadline_beyond_cap --invariant=H2c_noReplay --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (448ms at 467 traces/second).
+[violation] Found an issue (405ms at 516 traces/second).
 error: Invariant violated
-exit_code: 1  seconds: 1
+exit_code: 1  seconds: 2
 
 RESULT: mutant deadline_beyond_cap killed
 ## mutant threshold1_cancel_solo against H9_soloBudget
 $ quint run --main=hmut_threshold1_cancel_solo --invariant=H9_soloBudget --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (67ms at 75 traces/second).
+[violation] Found an issue (76ms at 66 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 2
 
 RESULT: mutant threshold1_cancel_solo killed
 ## mutant heirs_in_configured_event against H12_noHeirLeak
 $ quint run --main=hmut_heirs_in_configured_event --invariant=H12_noHeirLeak --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (65ms at 46 traces/second).
+[violation] Found an issue (73ms at 41 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 1
 
 RESULT: mutant heirs_in_configured_event killed
 ## mutant heirs_in_started_event against H12_noHeirLeak
 $ quint run --main=hmut_heirs_in_started_event --invariant=H12_noHeirLeak --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (61ms at 16 traces/second).
+[violation] Found an issue (69ms at 14 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 1
 
 RESULT: mutant heirs_in_started_event killed
 ## mutant heirs_in_released_event against H12_noHeirLeak
 $ quint run --main=hmut_heirs_in_released_event --invariant=H12_noHeirLeak --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (5297ms at 579 traces/second).
+[violation] Found an issue (4639ms at 661 traces/second).
 error: Invariant violated
-exit_code: 1  seconds: 7
+exit_code: 1  seconds: 6
 
 RESULT: mutant heirs_in_released_event killed
 ## mutant salt_reused against H13_freshSalt
 $ quint run --main=hmut_salt_reused --invariant=H13_freshSalt --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (63ms at 16 traces/second).
+[violation] Found an issue (72ms at 14 traces/second).
 error: Invariant violated
-exit_code: 1  seconds: 1
+exit_code: 1  seconds: 2
 
 RESULT: mutant salt_reused killed
 ## mutant wrong_preimage against H14_exactReveal
 $ quint run --main=hmut_wrong_preimage --invariant=H14_exactReveal --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
-[violation] Found an issue (3033ms at 607 traces/second).
+[violation] Found an issue (2676ms at 688 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 4
 
 RESULT: mutant wrong_preimage killed
+## mutant count_only_sync against H2_finalizeTiming
+$ quint run --main=hmut_count_only_sync --invariant=H2_finalizeTiming --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[ok] No violation found (30396ms at 658 traces/second).
+exit_code: 0  seconds: 32
+
+## mutant count_only_sync: scenario tests (must fail)
+$ quint test --main=hmut_count_only_sync heir_instances.qnt
+    ok hmut_count_only_sync::heir_release::releaseHappyPathTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::finalizeOneSecondEarlyFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::startOneSecondEarlyFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::finalizeAfterWindowFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::finalizeAtWindowEndTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::moduleOwnerChangeCancelsPendingTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::safeTxCancelsPendingTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::plain4337SpendIsNotLivenessTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::wrongSaltRevealFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::preimageLostReconfigureTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::preimageLostThenReconfiguredTest passed 10000 test(s)
+    ok hmut_count_only_sync::heir_release::reconfigureNeedsFreshSaltTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::soloCancelBudgetTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::sameOwnerTwiceFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::cooldownBlocksStartTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::fourthSoloCancelImpossibleTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::threshold1CancelIsCheckInTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::removedOwnerCannotCancelTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::signedCancelEip1271Test passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::signedCancelRevertingOwnerFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::signedCancelReplayFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::routeBCheckInTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::routeBOneShortFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::routeBDeadlineBeyondCapFailsTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::disabledModuleCannotStartTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::staleReenableWithoutConfigureImpossibleTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::reenableWithConfigureClearsTest passed 10000 test(s)
+    ok hmut_count_only_sync::heir_release::invalidHeirsBlockFinalizeTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::abaOwnerChangeIsNotActivityTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::abaThresholdIsNotActivityTest passed 1 test(s)
+    ok hmut_count_only_sync::heir_release::netThresholdChangeIsActivityTest passed 1 test(s)
+  31 passing (3149ms)
+error: Tests failed
+exit_code: 1  seconds: 5
+
+RESULT: mutant count_only_sync killed by scenario test (simulation missed it)
+## mutant routeb_gated_by_module_guard against T3_routeBEnabled
+$ quint run --main=hmut_routeb_gated_by_module_guard --invariant=T3_routeBEnabled --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+  heir_release::C::moduleGuard: "passing",
+[violation] Found an issue (83ms at 108 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 2
+
+RESULT: mutant routeb_gated_by_module_guard killed
+## mutant configure_keeps_pending against H15_configureClearsPending
+$ quint run --main=hmut_configure_keeps_pending --invariant=H15_configureClearsPending --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (99ms at 172 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 1
+
+RESULT: mutant configure_keeps_pending killed
+overall: PASS

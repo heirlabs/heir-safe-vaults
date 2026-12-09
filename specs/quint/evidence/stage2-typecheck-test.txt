@@ -1,6 +1,6 @@
 # stage 2: quint typecheck, quint test
 model-only, not a Solidity proof
-date_utc: 2026-12-09T13:34:56Z
+date_utc: 2026-12-09T15:26:14Z
 quint: 0.33.1
 apalache: 0.62.4 (quint default)
 java: openjdk version "21.0.10" 2026-01-20
@@ -14,11 +14,11 @@ exit_code: 0  seconds: 0
 
 ## typecheck safe_core.qnt
 $ quint typecheck safe_core.qnt
-exit_code: 0  seconds: 1
+exit_code: 0  seconds: 0
 
 ## typecheck core_instances.qnt
 $ quint typecheck core_instances.qnt
-exit_code: 0  seconds: 0
+exit_code: 0  seconds: 1
 
 ## unit tests (run ...Test)
 $ quint test --main=core --seed=0x48454952 core_instances.qnt
@@ -35,6 +35,6 @@ $ quint test --main=core --seed=0x48454952 core_instances.qnt
     ok core::safe_core::removedSignerRejectedTest passed 1 test(s)
     ok core::safe_core::removeBelowThresholdRevertsTest passed 1 test(s)
     ok core::safe_core::sentinelOwnerRevertsTest passed 1 test(s)
-  13 passing (204ms)
+  13 passing (201ms)
 exit_code: 0  seconds: 1
 

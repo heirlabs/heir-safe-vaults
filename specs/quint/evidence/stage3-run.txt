@@ -1,6 +1,6 @@
 # stage 3: quint run
 model-only, not a Solidity proof
-date_utc: 2026-12-09T13:34:58Z
+date_utc: 2026-12-09T15:26:17Z
 quint: 0.33.1
 apalache: 0.62.4 (quint default)
 java: openjdk version "21.0.10" 2026-01-20
@@ -10,26 +10,26 @@ seed: 0x48454952
 
 ## simulation, all invariants
 $ quint run --main=core --invariant=simInvariants --max-samples=20000 --max-steps=25 --seed=0x48454952 core_instances.qnt
-[ok] No violation found (12189ms at 1641 traces/second).
-exit_code: 0  seconds: 13
+[ok] No violation found (11743ms at 1703 traces/second).
+exit_code: 0  seconds: 12
 
 ## witness W_noNonceFreeOwnerChange (must be violated)
 $ quint run --main=core --invariant=W_noNonceFreeOwnerChange --max-samples=20000 --max-steps=25 --seed=0x48454952 core_instances.qnt
-[violation] Found an issue (31ms at 387 traces/second).
+[violation] Found an issue (25ms at 480 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 1
 
 RESULT: witness W_noNonceFreeOwnerChange reached (expected)
 ## witness W_neverRouteBAccepted (must be violated)
 $ quint run --main=core --invariant=W_neverRouteBAccepted --max-samples=20000 --max-steps=25 --seed=0x48454952 core_instances.qnt
-[violation] Found an issue (59ms at 1593 traces/second).
+[violation] Found an issue (58ms at 1621 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 1
 
 RESULT: witness W_neverRouteBAccepted reached (expected)
 ## witness W_guardNeverReverting (must be violated)
 $ quint run --main=core --invariant=W_guardNeverReverting --max-samples=20000 --max-steps=25 --seed=0x48454952 core_instances.qnt
-[violation] Found an issue (34ms at 588 traces/second).
+[violation] Found an issue (33ms at 606 traces/second).
 error: Invariant violated
 exit_code: 1  seconds: 0
 
