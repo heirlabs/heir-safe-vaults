@@ -17,16 +17,20 @@ offline=0
 if [ "${1:-}" = "--self-test" ]; then
   # The attestation must fail on a wrong hash and on a wrong address; otherwise it proves nothing.
   t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
+  # First the true manifests must pass, or a broken check would "reject" everything and look fine.
+  "$0" --offline >/dev/null 2>&1 || { echo "self-test FAILED: true manifest rejected offline"; exit 1; }
   jq '.contracts[0].address = "0x0000000000000000000000000000000000000001"' "$SAFE_MANIFEST" > "$t/addr.json"
   if SAFE_MANIFEST="$t/addr.json" "$0" --offline >/dev/null 2>&1; then echo "self-test FAILED: wrong address accepted"; exit 1; fi
   if [ -n "${RPC_84532:-}" ]; then
+    env -u RPC_1 -u RPC_8453 -u RPC_4663 -u RPC_46630 "$0" >/dev/null 2>&1 \
+      || { echo "self-test FAILED: true manifest rejected on 84532"; exit 1; }
     jq '.contracts[1].codeHash = "0x00000000000000000000000000000000000000000000000000000000000000ff"' "$SAFE_MANIFEST" > "$t/hash.json"
     if env -u RPC_1 -u RPC_8453 -u RPC_4663 -u RPC_46630 SAFE_MANIFEST="$t/hash.json" "$0" >/dev/null 2>&1; then
       echo "self-test FAILED: wrong codeHash accepted"; exit 1
     fi
-    echo "self-test ok: wrong address and wrong codeHash both rejected"
+    echo "self-test ok: true manifests pass; wrong address and wrong codeHash both rejected"
   else
-    echo "self-test ok: wrong address rejected (RPC_84532 unset, codeHash case skipped)"
+    echo "self-test ok: true manifest passes offline; wrong address rejected (RPC_84532 unset, codeHash case skipped)"
   fi
   exit 0
 fi
@@ -48,7 +52,8 @@ for i in $(seq 0 $((n - 1))); do
   addr="$(jq -r ".contracts[$i].address" "$SAFE_MANIFEST")"
   file="$dir/$(jq -r ".contracts[$i].initcode" "$SAFE_MANIFEST")"
   ih="$(cast keccak "$(tr -d '[:space:]' < "$file")")"
-  got="$(cast create2 --deployer "$FACTORY" --salt 0x0000000000000000000000000000000000000000000000000000000000000000 --init-code-hash "$ih" | awk '{print $NF}')"
+  got="$(cast compute-address "$FACTORY" --salt 0x0000000000000000000000000000000000000000000000000000000000000000 \
+    --init-code-hash "$ih" | awk '{print $NF}')"
   if [ "$(echo "$got" | tr 'A-F' 'a-f')" = "$(echo "$addr" | tr 'A-F' 'a-f')" ]; then r="ok"; else r="MISMATCH ($got)"; fail=1; fi
   echo "| $name | \`$addr\` | $r |"
 done
