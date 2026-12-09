@@ -1,0 +1,40 @@
+# stage 2: quint typecheck, quint test
+model-only, not a Solidity proof
+date_utc: 2026-12-09T13:25:02Z
+quint: 0.33.1
+apalache: 0.62.4 (quint default)
+java: openjdk version "21.0.10" 2026-01-20
+host: Darwin arm64
+bounds: owners <= 4 (alice, bob, carol, dave) plus 0x0, 0x1, safe; modules <= 2; hashes {0,1}; threshold/new threshold 0..4
+seed: 0x48454952
+
+## typecheck signer_kinds.qnt
+$ quint typecheck signer_kinds.qnt
+exit_code: 0  seconds: 0
+
+## typecheck safe_core.qnt
+$ quint typecheck safe_core.qnt
+exit_code: 0  seconds: 0
+
+## typecheck core_instances.qnt
+$ quint typecheck core_instances.qnt
+exit_code: 0  seconds: 1
+
+## unit tests (run ...Test)
+$ quint test --main=core --seed=0x48454952 core_instances.qnt
+    ok core::safe_core::noModuleNonceBumpTest passed 1 test(s)
+    ok core::safe_core::txGuardBlocksRouteANotRouteBTest passed 1 test(s)
+    ok core::safe_core::txGuardRevertsSafeTxTest passed 1 test(s)
+    ok core::safe_core::disableAlwaysPossibleTest passed 1 test(s)
+    ok core::safe_core::moduleGuardBlocksModulePathTest passed 1 test(s)
+    ok core::safe_core::approvedHashNeedsApprovalTest passed 1 test(s)
+    ok core::safe_core::approvedHashAfterApprovalTest passed 1 test(s)
+    ok core::safe_core::eip1271RevertRejectsTest passed 1 test(s)
+    ok core::safe_core::eip1271GasBurnRejectsTest passed 1 test(s)
+    ok core::safe_core::belowThresholdRejectedTest passed 1 test(s)
+    ok core::safe_core::removedSignerRejectedTest passed 1 test(s)
+    ok core::safe_core::removeBelowThresholdRevertsTest passed 1 test(s)
+    ok core::safe_core::sentinelOwnerRevertsTest passed 1 test(s)
+  13 passing (205ms)
+exit_code: 0  seconds: 1
+
