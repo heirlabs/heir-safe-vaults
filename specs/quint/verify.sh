@@ -33,7 +33,9 @@ run_cmd() { # file, description, command...
   local f="$1"; shift; local d="$1"; shift
   echo "## $d" >> "$EV/$f"; echo "\$ $*" >> "$EV/$f"
   local start=$(date +%s); local out; out=$("$@" 2>&1); local rc=$?; LAST_OUT="$out"
-  echo "$out" | grep -v -E "protobuf|makeExtensionsImmutable" | grep -E "ok|passing|failing|No violation|Found an issue|violated|outcome|error|NoError" | tail -40 >> "$EV/$f"
+  local kept; kept=$(echo "$out" | grep -v -E "protobuf|makeExtensionsImmutable" | grep -E "ok|passing|failing|No violation|Found an issue|violated|outcome|error|NoError" | tail -40)
+  if [ -n "$kept" ]; then echo "$kept" >> "$EV/$f"
+  else echo "(no recognised result line; raw tail follows)" >> "$EV/$f"; echo "$out" | tail -5 >> "$EV/$f"; fi
   echo "exit_code: $rc  seconds: $(( $(date +%s) - start ))" >> "$EV/$f"; echo >> "$EV/$f"
   return $rc
 }
