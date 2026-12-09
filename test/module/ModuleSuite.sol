@@ -190,6 +190,98 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         assertEq(keccak256(abi.encode(module.vaultOf(address(safe)))), keccak256(abi.encode(before)));
     }
 
+    // ---- sync(safe): the relayer's weekly settle (review R7.4) ----
+    /// Called by selector so these tests compile before `sync` exists. Returns (call succeeded, activity recorded).
+    function _syncCall(address safe) internal returns (bool ok, bool activity) {
+        bytes memory ret;
+        (ok, ret) = address(module).call(abi.encodeWithSignature("sync(address)", safe));
+        if (ok && ret.length == 32) activity = abi.decode(ret, (bool));
+    }
+
+    function testFuzz_SyncNeverRevertsOnAnyAddress(address anyone) public {
+        (bool ok, bool activity) = _syncCall(anyone);
+        assertTrue(ok, "sync never reverts");
+        assertFalse(activity);
+    }
+
+    function test_SyncWithoutActivityChangesNothing() public {
+        (ISafe safe,) = _std();
+        _toPending(safe);
+        HeirReleaseModule.VaultView memory before = module.vaultOf(address(safe));
+        skip(1 days);
+        (bool ok, bool activity) = _syncCall(address(safe));
+        assertTrue(ok);
+        assertFalse(activity);
+        assertEq(keccak256(abi.encode(module.vaultOf(address(safe)))), keccak256(abi.encode(before)));
+    }
+
+    /// The bound the relayer makes explicit: activity is stamped at most one relayer period after it happened.
+    function test_SyncAfterASafeTxRecordsActivityAndClearsAPendingRelease() public {
+        (ISafe safe, uint256[] memory ks) = _std();
+        vm.deal(address(safe), 1 ether);
+        _toPending(safe);
+        _safeCall(safe, ks, address(0xdead01), "");
+        skip(7 days);
+        vm.expectEmit(true, false, false, false, address(module));
+        emit ActivityDetected(address(safe), 0, 0, false);
+        (bool ok, bool activity) = _syncCall(address(safe));
+        assertTrue(ok);
+        assertTrue(activity);
+        HeirReleaseModule.VaultView memory v = module.vaultOf(address(safe));
+        assertEq(v.releaseAt, 0, "the pending release is cleared");
+        assertEq(v.lastCheckIn, block.timestamp, "stamped when noticed, at most one relayer period late");
+        assertEq(v.seenSafeNonce, safe.nonce());
+    }
+
+    function test_SyncSeesAnOwnerChangeThroughAnotherModule() public {
+        (ISafe safe, uint256[] memory ks) = _std();
+        _enableOtherAndSettle(safe, ks);
+        _viaOther(safe, abi.encodeCall(ISafe.addOwnerWithThreshold, (address(0x9999), 2)));
+        (bool ok, bool activity) = _syncCall(address(safe));
+        assertTrue(ok);
+        assertTrue(activity);
+        (ok, activity) = _syncCall(address(safe));
+        assertTrue(ok);
+        assertFalse(activity, "a second sync finds nothing new");
+    }
+
+    /// Sync checks no blockers: it must not revert while a guard is set or the module is disabled.
+    function test_SyncDoesNotRevertWhileBlocked() public {
+        (ISafe safe, uint256[] memory ks) = _std();
+        vm.store(address(safe), GUARD_SLOT, bytes32(uint256(uint160(address(0xBEEF)))));
+        (bool ok,) = _syncCall(address(safe));
+        assertTrue(ok, "guard set");
+        vm.store(address(safe), GUARD_SLOT, bytes32(0));
+        _safeCall(
+            safe,
+            ks,
+            address(safe),
+            abi.encodeWithSignature("disableModule(address,address)", address(1), address(module))
+        );
+        bool activity;
+        (ok, activity) = _syncCall(address(safe));
+        assertTrue(ok, "module disabled");
+        assertTrue(activity, "the disabling Safe tx is itself activity");
+    }
+
+    function test_SyncOnAReleasedVaultIsANoOp() public {
+        (ISafe safe,) = _std();
+        vm.warp(_toPending(safe));
+        _reveal(safe, _heirs(), 1);
+        HeirReleaseModule.VaultView memory before = module.vaultOf(address(safe));
+        (bool ok, bool activity) = _syncCall(address(safe));
+        assertTrue(ok);
+        assertFalse(activity);
+        assertEq(keccak256(abi.encode(module.vaultOf(address(safe)))), keccak256(abi.encode(before)));
+    }
+
+    function test_SyncRefusesDelegatecall() public {
+        DelegateCaller dc = new DelegateCaller();
+        (bool ok, bytes memory ret) = dc.run(address(module), abi.encodeWithSignature("sync(address)", address(dc)));
+        assertFalse(ok);
+        assertEq(ret, abi.encodePacked(bytes4(keccak256("DelegateCallRefused()"))));
+    }
+
     // ---- creation, configure, views ----
     function test_SetupConfiguresTheVault() public {
         (ISafe safe,) = _std();
