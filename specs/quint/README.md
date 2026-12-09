@@ -57,13 +57,13 @@ whether a reveal matches.
 | Invariant | Rule in plain words | Spec | Model check | Mutant(s) |
 |---|---|---|---|---|
 | H1 | right after finalize: owners == heirs, threshold == heir threshold, not configured | 2.3 | run, tests | `swap_leaves_old_owner` |
-| H2 | finalize only in [releaseAt, releaseAt + 30d], releaseAt >= lastCheckIn + 194d, no activity since start | 2.1, B3 | run, tests | `finalize_before_194`, `finalize_after_window`, `no_sync`, `nonce_only_sync`, `stale_pending_reenable` |
+| H2 | finalize only in [releaseAt, releaseAt + 30d], releaseAt >= lastCheckIn + 194d, no threshold activity since start and no **net** change of the owner set or threshold (a change undone before finalize, A to B to A, is not activity; the module compares a stored hash) | 2.1, B3, review B2 | run, tests `abaOwnerChangeIsNotActivityTest`, `abaThresholdIsNotActivityTest` | `finalize_before_194`, `finalize_after_window`, `no_sync`, `nonce_only_sync`, `count_only_sync`, `stale_pending_reenable` |
 | H2b | liveness moves only by threshold causes; Route B needs a real threshold of consents | D2 | run, tests | `single_owner_checkin`, `solo_cancel_resets_liveness` |
 | H2c | each CheckIn and Cancel digest used once; deadline <= now + 7d | 2.1 | run, tests | `cancel_sig_replayed`, `replayed_checkin`, `deadline_beyond_cap` |
 | H4' | start and finalize need the module enabled at that moment | B6 | run, tests | (structural) |
 | H5 | only the Safe configures | 2.1 | run | `configure_by_outsider` |
 | H6 | finalize touches only owners and threshold | 2.1 | run | (structural) |
-| H7 | owner or threshold change by any path during the delay is activity; a removed owner cannot cancel | B3 | tests `moduleOwnerChangeCancelsPendingTest`, `removedOwnerCannotCancelTest` | `nonce_only_sync` |
+| H7 | a **net** owner-set or threshold change by any path during the delay is activity (an A to B to A change is not); a removed owner cannot cancel | B3, review B2 | tests `moduleOwnerChangeCancelsPendingTest`, `swapOwnerIsActivityTest`, `netThresholdChangeIsActivityTest`, `removedOwnerCannotCancelTest` | `nonce_only_sync`, `count_only_sync` |
 | H8 | time never decreases (assumption on block.timestamp) | | run | |
 | H9 | per cycle one solo cancel per owner, at most 3, no start before cooldown end, threshold-1 cancel is a check-in | D4 | run, tests | `global_budget`, `unlimited_solo`, `threshold1_cancel_solo` |
 | T2b (safety part) | each solo cancel postpones the next finalize by >= 28 days | D4 | run | |

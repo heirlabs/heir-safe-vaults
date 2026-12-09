@@ -50,7 +50,7 @@ module heir_release {
   // Ghost bookkeeping for invariants (no Solidity counterpart).
   type G = {
     act: str, cause: str, prevNow: int, prevLastCheckIn: int,
-    startCheckIn: int, activitySinceStart: bool, lastSoloCancelAt: int,
+    startCheckIn: int, activitySinceStart: bool, startOwners: Set[str], startThreshold: int, lastSoloCancelAt: int,
     usedSalts: Set[int], saltReused: bool, heirLeak: bool, releasedEventHeirs: bool,
     usedDigests: Set[(str, int)], replayed: bool, deadlineOk: bool,
     rbConsent: int, rbThreshold: int, doubleSolo: bool, t1Solo: bool,
@@ -90,6 +90,8 @@ module heir_release {
   def activity: bool =
     if (HMUT == "no_sync") false
     else if (HMUT == "nonce_only_sync") C::nonce != hv.seenNonce
+    else if (HMUT == "count_only_sync")
+      C::nonce != hv.seenNonce or C::countIn(C::owners) != C::countIn(hv.ownersSnap) or C::threshold != hv.thresholdSnap
     else C::nonce != hv.seenNonce or C::owners != hv.ownersSnap or C::threshold != hv.thresholdSnap
 
   action timeSame: bool = now' = now
@@ -103,7 +105,8 @@ module heir_release {
             checkInNonce: 0, cancelNonce: 0 },
     now' = 0, preimageKnown' = true,
     g' = { act: "setup", cause: "setup", prevNow: 0, prevLastCheckIn: 0, startCheckIn: 0,
-           activitySinceStart: false, lastSoloCancelAt: -1, usedSalts: Set(p.salt), saltReused: false,
+           activitySinceStart: false, startOwners: os, startThreshold: t, lastSoloCancelAt: -1,
+           usedSalts: Set(p.salt), saltReused: false,
            heirLeak: false, releasedEventHeirs: false, usedDigests: Set(), replayed: false,
            deadlineOk: true, rbConsent: 0, rbThreshold: 0, doubleSolo: false, t1Solo: false,
            fin: NOFIN, modEnabledAtAct: true, startAllowedOk: true, cfgPath: "setup" },
@@ -136,7 +139,8 @@ module heir_release {
     C::execFromModule(m, op),
     hv' = hv, now' = now, preimageKnown' = preimageKnown,
     g' = { ...gStep("moduleTx"),
-           activitySinceStart: g.activitySinceStart or C::changesOwnersOrThreshold(op) or opTouchesHeirModule(op) },
+           // Owner and threshold changes are judged by NET change at finalize (H2, B2 ABA), not here.
+           activitySinceStart: g.activitySinceStart or opTouchesHeirModule(op) },
   }
   action tick(dt: int): bool = all {
     dt > 0, C::coreUnchanged(C::lastPath), hv' = hv, now' = now + dt, preimageKnown' = preimageKnown,
@@ -221,6 +225,7 @@ module heir_release {
       hv' = { ...hv, releaseAt: now + DELAY, ownersSnap: C::owners, thresholdSnap: C::threshold },
       // ReleaseStarted(safe, releaseAt): no caller and no heirs (Lex ruling, point 3)
       g' = { ...gStep("start"), startCheckIn: hv.lastCheckIn, activitySinceStart: false,
+             startOwners: C::owners, startThreshold: C::threshold,
              modEnabledAtAct: C::modules.contains(MOD), startAllowedOk: now >= hv.startAllowedAt,
              heirLeak: g.heirLeak or HMUT == "heirs_in_started_event" },
     },
@@ -314,7 +319,8 @@ module heir_release {
         // checks-effects-interactions (B4): effects first; the model step is atomic
         hv' = { ...hv, released: true, configured: false, releaseAt: 0, commit: NOPRE },
         g' = { ...gStep("finalize"),
-               fin: { releaseAt: hv.releaseAt, startCheckIn: g.startCheckIn, activity: g.activitySinceStart,
+               fin: { releaseAt: hv.releaseAt, startCheckIn: g.startCheckIn,
+                      activity: g.activitySinceStart or C::owners != g.startOwners or C::threshold != g.startThreshold,
                       heirs: p.heirs, ht: p.ht, preimageMatch: p == hv.commit, onlyOwnerSelectors: true },
                modEnabledAtAct: C::modules.contains(MOD),
                // Released(safe, heirThreshold): no heirs (Lex ruling, point 4)
@@ -368,7 +374,10 @@ module heir_release {
   val H1_releasedToHeirs = g.act == "finalize" implies
     (C::owners == g.fin.heirs and C::threshold == g.fin.ht and not(hv.configured) and hv.released)
   // H2 finalize only inside [releaseAt, releaseAt + 30d], releaseAt >= lastCheckIn + 194d, and no
-  // threshold activity, owner/threshold change or cancel since start.
+  // threshold activity (a Safe tx, a cancel by the threshold), no NET change of the owner set or
+  // threshold since start, and no cancel since start. Net: owners and threshold are compared by value
+  // (the module compares a stored hash), so a change that is undone before finalize (A -> B -> A) is
+  // not activity. A -> B -> A through another module therefore does not stop a release (review B2).
   val H2_finalizeTiming = g.act == "finalize" implies and {
     g.fin.releaseAt <= now, now <= g.fin.releaseAt + WINDOW,
     g.fin.releaseAt >= g.fin.startCheckIn + INACTIVITY + DELAY,
@@ -564,4 +573,35 @@ module heir_release {
     initVault(OWN, 2, Set(), { heirs: Set("0x0"), ht: 1, salt: 1 })
       .then(tick(INACTIVITY)).then(startRelease).then(tick(DELAY)).expect(hv.releaseAt == INACTIVITY + DELAY)
       .then(finalizeRelease({ heirs: Set("0x0"), ht: 1, salt: 1 })).fail()
+
+  // ---- B2 (review 9 Dec): A -> B -> A through another module is NOT activity (net change only) ----
+  // Owner set: dave added, then removed. Net change: none. The release continues, and H2 (net) holds.
+  run abaOwnerChangeIsNotActivityTest =
+    vault2of3.then(tick(INACTIVITY)).then(startRelease)
+      .then(otherModuleTx("m4337", { kind: "addOwner", a: "dave", b: ZERO, t: 2 }))
+      .then(otherModuleTx("m4337", { kind: "removeOwner", a: "dave", b: ZERO, t: 2 }))
+      .then(tick(DELAY)).then(finalizeRelease(P1))
+      .expect(hv.released and allInvariants and not(g.fin.activity))
+
+  // Threshold 2 -> 3 -> 2. Net change: none.
+  run abaThresholdIsNotActivityTest =
+    vault2of3.then(tick(INACTIVITY)).then(startRelease)
+      .then(otherModuleTx("m4337", { kind: "changeThreshold", a: ZERO, b: ZERO, t: 3 }))
+      .then(otherModuleTx("m4337", { kind: "changeThreshold", a: ZERO, b: ZERO, t: 2 }))
+      .then(tick(DELAY)).then(finalizeRelease(P1))
+      .expect(hv.released and allInvariants and not(g.fin.activity))
+
+  // A swap keeps the owner COUNT but changes the set: net change, so it is activity. Kills count_only_sync.
+  run swapOwnerIsActivityTest =
+    vault2of3.then(tick(INACTIVITY)).then(startRelease)
+      .then(otherModuleTx("m4337", { kind: "swapOwner", a: "carol", b: "dave", t: 0 }))
+      .then(tick(DELAY)).then(finalizeRelease(P1))
+      .expect(not(hv.released) and g.act == "sync")
+
+  // One change that is not undone is net change (also covers the test above for a plain removal).
+  run netThresholdChangeIsActivityTest =
+    vault2of3.then(tick(INACTIVITY)).then(startRelease)
+      .then(otherModuleTx("m4337", { kind: "changeThreshold", a: ZERO, b: ZERO, t: 3 }))
+      .then(tick(DELAY)).then(finalizeRelease(P1))
+      .expect(not(hv.released) and g.act == "sync")
 }

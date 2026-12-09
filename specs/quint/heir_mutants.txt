@@ -18,3 +18,4 @@ heirs_in_started_event H12_noHeirLeak
 heirs_in_released_event H12_noHeirLeak
 salt_reused H13_freshSalt
 wrong_preimage H14_exactReveal
+count_only_sync H2_finalizeTiming
