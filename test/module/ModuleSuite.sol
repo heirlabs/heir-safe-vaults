@@ -88,6 +88,13 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         _safeCall(safe, keys, address(safe), abi.encodeWithSignature("enableModule(address)", address(other)));
     }
 
+    /// Enabling a module is a Safe tx, so it bumps the Safe nonce. The module notices that lazily, and stamps the
+    /// activity when it notices (conservative for owners). A test about a later event must settle that first.
+    function _enableOtherAndSettle(ISafe safe, uint256[] memory keys) internal {
+        _enableOther(safe, keys);
+        _safeCall(safe, keys, address(module), abi.encodeCall(IHeirReleaseModule.checkIn, ()));
+    }
+
     function _viaOther(ISafe safe, bytes memory data) internal {
         other.exec(address(safe), address(safe), data);
     }
@@ -263,14 +270,21 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         vm.store(address(safe), GUARD_SLOT, bytes32(uint256(uint160(address(0xBEEF)))));
         assertEq(module.blockers(address(safe)), BlockReason.MODULE_GUARD_SET);
         skip(INACTIVITY);
-        vm.expectRevert(abi.encodeWithSelector(IHeirReleaseModule.ReleaseBlocked.selector, BlockReason.MODULE_GUARD_SET));
+        vm.expectRevert(
+            abi.encodeWithSelector(IHeirReleaseModule.ReleaseBlocked.selector, BlockReason.MODULE_GUARD_SET)
+        );
         module.startRelease(address(safe));
         assertEq(module.vaultOf(address(safe)).releaseAt, 0, "state unchanged by a blocked start");
     }
 
     function test_BlockersSeesADisabledModule() public {
         (ISafe safe, uint256[] memory ks) = _std();
-        _safeCall(safe, ks, address(safe), abi.encodeWithSignature("disableModule(address,address)", address(1), address(module)));
+        _safeCall(
+            safe,
+            ks,
+            address(safe),
+            abi.encodeWithSignature("disableModule(address,address)", address(1), address(module))
+        );
         assertFalse(safe.isModuleEnabled(address(module)));
         assertEq(module.blockers(address(safe)), BlockReason.MODULE_DISABLED);
     }
@@ -279,7 +293,12 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
     function test_DisableModuleWorksWhileAReleaseIsPending() public {
         (ISafe safe, uint256[] memory ks) = _std();
         _toPending(safe);
-        _safeCall(safe, ks, address(safe), abi.encodeWithSignature("disableModule(address,address)", address(1), address(module)));
+        _safeCall(
+            safe,
+            ks,
+            address(safe),
+            abi.encodeWithSignature("disableModule(address,address)", address(1), address(module))
+        );
         assertFalse(safe.isModuleEnabled(address(module)));
     }
 
@@ -314,6 +333,22 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         assertEq(v.lastCheckIn, block.timestamp, "and counts as a check-in");
     }
 
+    /// Any Safe transaction needs a threshold of signatures, so even one that changes no owner is proof of life.
+    function test_AnySafeTxIsActivityEvenWithoutAnOwnerChange() public {
+        (ISafe safe, uint256[] memory ks) = _std();
+        vm.deal(address(safe), 1 ether);
+        _toPending(safe);
+        _safeCall(safe, ks, address(0xdead01), "");
+        skip(DELAY);
+        vm.expectEmit(true, false, false, false, address(module));
+        emit ActivityDetected(address(safe), 0, 0, false);
+        _reveal(safe, _heirs(), 1); // returns without finalizing
+        HeirReleaseModule.VaultView memory v = module.vaultOf(address(safe));
+        assertFalse(v.released);
+        assertEq(v.releaseAt, 0);
+        assertEq(v.lastCheckIn, block.timestamp);
+    }
+
     function test_OwnerSwapThroughAnotherModuleIsActivityEvenWithoutANonceBump() public {
         (ISafe safe, uint256[] memory ks) = _std();
         _enableOther(safe, ks);
@@ -330,7 +365,7 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
     /// Trinity's A to B to A (review B2): a change undone before finalize is not activity; the release goes ahead.
     function test_AToBToAOwnerChangeThroughAnotherModuleIsNotActivity() public {
         (ISafe safe, uint256[] memory ks) = _std();
-        _enableOther(safe, ks);
+        _enableOtherAndSettle(safe, ks);
         uint64 releaseAt = _toPending(safe);
         address[] memory before = safe.getOwners();
         _viaOther(safe, abi.encodeCall(ISafe.addOwnerWithThreshold, (address(0x9999), 2)));
@@ -344,7 +379,7 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
 
     function test_AToBToAThresholdChangeThroughAnotherModuleIsNotActivity() public {
         (ISafe safe, uint256[] memory ks) = _std();
-        _enableOther(safe, ks);
+        _enableOtherAndSettle(safe, ks);
         uint64 releaseAt = _toPending(safe);
         _viaOther(safe, abi.encodeCall(ISafe.changeThreshold, (3)));
         _viaOther(safe, abi.encodeCall(ISafe.changeThreshold, (2)));
@@ -365,7 +400,7 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
 
     function test_PlainModuleSpendingIsNotLiveness() public {
         (ISafe safe, uint256[] memory ks) = _std();
-        _enableOther(safe, ks);
+        _enableOtherAndSettle(safe, ks);
         vm.deal(address(safe), 1 ether);
         _toPending(safe);
         _viaOther(safe, ""); // a module call to the Safe itself with no data: no owner or threshold change
@@ -560,7 +595,9 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         uint64 releaseAt = _toPending(safe);
         vm.store(address(safe), GUARD_SLOT, bytes32(uint256(uint160(address(0xBEEF)))));
         vm.warp(releaseAt);
-        vm.expectRevert(abi.encodeWithSelector(IHeirReleaseModule.ReleaseBlocked.selector, BlockReason.MODULE_GUARD_SET));
+        vm.expectRevert(
+            abi.encodeWithSelector(IHeirReleaseModule.ReleaseBlocked.selector, BlockReason.MODULE_GUARD_SET)
+        );
         _reveal(safe, _heirs(), 1);
     }
 

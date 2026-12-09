@@ -8,9 +8,12 @@ Status: work in progress. Nothing here is deployed, audited or ready for use.
 
 ## Layout
 - `specs/quint/`: Quint specifications and model checks (added by PR-1a and PR-1b).
-- `src/`: `IHeirReleaseModule.sol` (draft interface: `ReleaseBlocked`, `blockers`, `validateReveal`, `checkIn`),
-  `HeirReveal.sol` (commitment and the one definition of valid heirs), `HeirModuleSetup.sol` (PR-3a).
-  The module itself arrives in PR-3b.
+- `src/`: `HeirReleaseModule.sol` (PR-3b: configure, check-in, start, cancel, finalize), `IHeirReleaseModule.sol`
+  (interface, events, errors, `VaultView`), `ISafeMinimal.sol`, `HeirReveal.sol` (commitment and the one
+  definition of valid heirs), `HeirModuleSetup.sol` (PR-3a). Not yet in: the signed check-in and signed cancel
+  (Route B), `canStart` and `canFinalize` views.
+- `test/module/`: PR-3b tests, run against a real Safe 1.5.0 in the three modes. Evidence:
+  `docs/evidence/pr-3b/studio-verify.md`.
 - `test/setup/`, `test/HeirReveal.t.sol`, `test/mocks/`: PR-3a tests (creation flows, validation).
 - `test/harness/`: one Foundry suite run twice, against canonical bytecode deployed locally and
   against read-only forks of Base Sepolia (84532) and RH Chain testnet (46630).
