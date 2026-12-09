@@ -21,3 +21,4 @@ wrong_preimage H14_exactReveal
 count_only_sync H2_finalizeTiming
 routeb_gated_by_module_guard T3_routeBEnabled
 configure_keeps_pending H15_configureClearsPending
+finalize_skips_heir_validation T1_finalizeNotStuck

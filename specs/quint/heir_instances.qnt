@@ -27,6 +27,7 @@ module hmut_count_only_sync { import heir_release(OC = Set("alice", "bob", "caro
 module hmut_routeb_gated_by_module_guard { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "routeb_gated_by_module_guard").* from "./heir_release" }
 
 module hmut_configure_keeps_pending { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "configure_keeps_pending").* from "./heir_release" }
+module hmut_finalize_skips_heir_validation { import heir_release(OC = Set("alice", "bob", "carol", "dave", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol", "dave"), HEIRS_DOM = Set("bob", "h1", "h2", "0x0"), OTHER_MODULES = Set("m4337"), HMUT = "finalize_skips_heir_validation").* from "./heir_release" }
 // Reduced instance for Apalache (stage 4 of the heir model): owners <= 3, heirs <= 2, stepV.
 // verify.sh runs it with `--init=init --step=stepV`. Same invariants as `heir`; bounds in the evidence file.
 module heir_small { import heir_release(OC = Set("alice", "bob", "carol", "h1", "h2"), OWNERS0 = Set("alice", "bob", "carol"), HEIRS_DOM = Set("h1", "h2", "bob"), OTHER_MODULES = Set("m4337"), HMUT = "none").* from "./heir_release" }

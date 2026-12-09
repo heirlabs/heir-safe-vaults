@@ -316,7 +316,8 @@ module heir_release {
     C::modules.contains(MOD), C::moduleGuard == "none", ownerCount <= MAX_OWNERS,
     // reveal: keccak256(abi.encode(heirs, heirThreshold, salt)) == commitment
     if (HMUT == "wrong_preimage") (p.heirs == hv.commit.heirs and p.ht == hv.commit.ht) else p == hv.commit,
-    validHeirs(p),
+    // mutant finalize_skips_heir_validation (T1): the swap would then revert on invalid heirs (finalize stuck)
+    HMUT == "finalize_skips_heir_validation" or validHeirs(p),
   }
   action finalizeRelease(p: Preimage): bool = all {
     hv.configured, not(hv.released), preimageKnown,

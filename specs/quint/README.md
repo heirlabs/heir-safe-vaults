@@ -87,7 +87,7 @@ This goes into the threat model (PR-7).
 | H7 check | finalize never runs with a net owner-set or threshold change since start (`fin.netChange`) | B3 | run, Apalache, tests | `nonce_only_sync`, `count_only_sync` |
 | H11 | no module state blocks the Safe tx that disables the module | B6 | run, Apalache | none (by construction: no Safe action reads module state) |
 | H15 | `configure` (and so `migrateModule`) clears a pending release | 2.1 | run, Apalache | `configure_keeps_pending` |
-| T1 | after startRelease with no activity, window open, module enabled, no module guard, owners <= 32 and valid heirs, the owner swap is executable (guards extracted into `finalizeGuards` and `swapOwnersOk`) | B6 | run, Apalache | none yet (see note) |
+| T1 | after startRelease with no activity, window open, module enabled, no module guard, owners <= 32 and valid heirs, the owner swap is executable (guards extracted into `finalizeGuards` and `swapOwnersOk`) | B6 | run, Apalache | `finalize_skips_heir_validation` (finalize guards stop checking the heirs, so the swap reverts: finalize stuck) |
 | T3 (module level) | Route B check-in is enabled whenever the vault is configured and the owners can sign, whatever the guards or other modules do | B6 | run, Apalache | `routeb_gated_by_module_guard` |
 | T2 | witnesses: a release can be reached, a solo cancel, a Route B check-in | | Apalache witnesses `W_neverReleased`, `W_neverSoloCancel`, `W_neverRouteB` (all violated, as required) | n/a |
 | L1 | `migrateModule` is one Route A tx (nonce + 1): fresh cycle, fresh liveness, owners and threshold unchanged | F11 | run, tests | |
@@ -97,7 +97,8 @@ This goes into the threat model (PR-7).
 Limit of T1 and T3: they are enabledness checks over the guard predicates extracted from the actions
 (`finalizeGuards`, `routeBGuards`, `swapOwnersOk`). They catch a guard that makes the action unavailable when
 it should not be (for example a module-guard check on Route B), not a guard that the Solidity forgets.
-T1 has no mutant of its own yet; H3 and H11 hold by construction in this model. The Solidity-level proofs of
+T1's mutant `finalize_skips_heir_validation` is caught by simulation (evidence `heir-t1-mutant.txt`); H3 and H11
+hold by construction in this model. The Solidity-level proofs of
 T1 and T3 are Foundry (PR-3b) and Halmos (PR-4).
 
 `vault_lifecycle.qnt` models `migrateModule` as a Route A `configure` that replaces the module (the new
