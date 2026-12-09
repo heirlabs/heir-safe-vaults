@@ -1,0 +1,28 @@
+# Secrets and local environment: never commit
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.keystore
+keystore/
+keys/
+secrets/
+mnemonic*
+*.mnemonic
+# Foundry
+out/
+cache/
+broadcast/
+# Quint and Apalache scratch output (evidence files under specs/quint/evidence are committed)
+_apalache-out/
+.quint/
+*.itf.json
+!specs/quint/traces/*.itf.json
+# Node
+node_modules/
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
