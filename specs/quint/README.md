@@ -84,8 +84,8 @@ This goes into the threat model (PR-7).
 | Check | Rule in plain words | Spec | Model check | Mutant |
 |---|---|---|---|---|
 | H3 | at most one pending release; it exists only while configured and not released | 2.1 | run, Apalache | none (structural: one `releaseAt` slot) |
-| H7 check | finalize never runs with a net owner-set or threshold change since start (`fin.netChange`) | B3 | run, Apalache, tests | `nonce_only_sync`, `count_only_sync` |
-| H11 | no module state blocks the Safe tx that disables the module | B6 | run, Apalache | none (by construction: no Safe action reads module state) |
+| H7 check | finalize never runs with a net owner-set or threshold change since start (`fin.netChange`). **Same check as H2's net-change conjunct**, kept under its own name for traceability | B3 | run, Apalache, tests | `nonce_only_sync`, `count_only_sync` |
+| H11 | no module state blocks the Safe tx that disables the module. **Documentation only: not in `allInvariants`.** In this model it is a tautology (the check equals its own premise), so it counts as no evidence; the real check is a Foundry test in PR-3b (disable the module while a release is pending) | B6 | none | none |
 | H15 | `configure` (and so `migrateModule`) clears a pending release | 2.1 | run, Apalache | `configure_keeps_pending` |
 | T1 | after startRelease with no activity, window open, module enabled, no module guard, owners <= 32 and valid heirs, the owner swap is executable (guards extracted into `finalizeGuards` and `swapOwnersOk`) | B6 | run, Apalache | `finalize_skips_heir_validation` (finalize guards stop checking the heirs, so the swap reverts: finalize stuck) |
 | T3 (module level) | Route B check-in is enabled whenever the vault is configured and the owners can sign, whatever the guards or other modules do | B6 | run, Apalache | `routeb_gated_by_module_guard` |
@@ -97,8 +97,9 @@ This goes into the threat model (PR-7).
 Limit of T1 and T3: they are enabledness checks over the guard predicates extracted from the actions
 (`finalizeGuards`, `routeBGuards`, `swapOwnersOk`). They catch a guard that makes the action unavailable when
 it should not be (for example a module-guard check on Route B), not a guard that the Solidity forgets.
-T1's mutant `finalize_skips_heir_validation` is caught by simulation (evidence `heir-t1-mutant.txt`); H3 and H11
-hold by construction in this model. The Solidity-level proofs of
+T1's mutant `finalize_skips_heir_validation` is caught by simulation (evidence `heir-t1-mutant.txt`); H3 is a model consistency check (it fails if release and Safe state disagree) and has no mutant.
+The reserved-address clause of `validHeirs` (0x0, sentinel, safe, module) is live since the model domain includes
+those addresses; mutant `zero_heir_clause_dropped` is caught (evidence `heir-n1-reserved-heirs.txt`). The Solidity-level proofs of
 T1 and T3 are Foundry (PR-3b) and Halmos (PR-4).
 
 `vault_lifecycle.qnt` models `migrateModule` as a Route A `configure` that replaces the module (the new

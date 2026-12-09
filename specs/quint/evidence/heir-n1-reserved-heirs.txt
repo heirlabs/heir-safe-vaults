@@ -1,0 +1,13 @@
+# N1 (review): reserved-address clause of validHeirs is live (box, 9 Dec 2026, quint 0.33.1, seed 0x48454952, 20000 x 25)
+## before the fix: heirs had to be a subset of OC, so 0x0 never reached the clause (mutant is equivalent)
+$ quint run --main=hmut_zero_heir_clause_dropped --invariant=T1_finalizeNotStuck ...   (domain = subseteq(OC))
+[ok] No violation found (53418ms at 374 traces/second).
+## after the fix: domain = OC plus the reserved addresses (heirsInDomain)
+$ quint run --main=hmut_zero_heir_clause_dropped --invariant=T1_finalizeNotStuck ...
+[violation] Found an issue (137ms at 36 traces/second).
+$ quint run --main=hmut_finalize_skips_heir_validation --invariant=T1_finalizeNotStuck ...
+[violation] Found an issue (134ms at 37 traces/second).
+## real model
+$ quint run --main=heir --invariant=allInvariants ...
+[ok] No violation found (62400ms at 321 traces/second).
+$ quint test --main=heir: 33 passing (new: reservedHeirIsRejectedByItsClauseTest); quint test --main=lifecycle: 3 passing

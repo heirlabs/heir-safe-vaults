@@ -68,9 +68,15 @@ module heir_release {
   pure val NOFIN = { releaseAt: 0, startCheckIn: 0, activity: false, netChange: false, heirs: Set(), ht: 0,
                      preimageMatch: true, onlyOwnerSelectors: true }
 
+  // Reserved addresses that can never be heirs (spec 2.4; Solidity reason codes ZERO_OR_SENTINEL, IS_SAFE, IS_MODULE).
+  pure val RESERVED = Set(ZERO, SENTINEL, "safe", MOD)
+  // Model domain of heirs: the instance's addresses plus the reserved ones, so a commitment naming a reserved
+  // address reaches the clause below (review N1: with `subseteq(OC)` alone that clause was dead code).
+  def heirsInDomain(p: Preimage): bool = p.heirs.subseteq(OC.union(RESERVED))
   def validHeirs(p: Preimage): bool = and {
-    p.heirs != Set(), C::countIn(p.heirs) <= MAX_HEIRS, p.heirs.subseteq(OC),
-    p.heirs.forall(h => not(Set(ZERO, SENTINEL, "safe", MOD).contains(h))),
+    p.heirs != Set(), C::countIn(p.heirs) <= MAX_HEIRS, heirsInDomain(p),
+    // mutant zero_heir_clause_dropped removes this clause; it is live now, so the mutant is detectable
+    HMUT == "zero_heir_clause_dropped" or p.heirs.forall(h => not(RESERVED.contains(h))),
     p.ht >= 1, p.ht <= C::countIn(p.heirs),
   }
   def pending: bool = hv.releaseAt != 0 and now <= hv.releaseAt + WINDOW
@@ -462,9 +468,12 @@ module heir_release {
   // H7 a NET change of the owner set or threshold between startRelease and finalize stops the release
   // (finalize turns into a check-in); an A -> B -> A change is not net. The cancel half of H7 (a removed
   // owner cannot cancel, a new owner can) is the guard `C::owners.contains(o)` of cancelByOwner and cancelSigned.
+  // Note (review N-H7): this is the same check as the `not(g.fin.netChange)` conjunct of H2. It is kept under its own
+  // name so a failure points at H7 and the spec item B3; there is no separate ground truth.
   val H7_netChangeStopsFinalize = g.act == "finalize" implies not(g.fin.netChange)
-  // H11 no module state blocks disableModule: a Safe tx that disables the module is available whenever the
-  // Safe's own rules allow it. No Safe action reads module state, so this is by construction in the model.
+  // H11 (documentation only, NOT in allInvariants; review N2): no module state blocks disableModule. In this model it
+  // is a tautology: opOk(disableModule) equals `modules.contains(MOD)`, which is the premise. The real check is a
+  // Foundry test in PR-3b (disable the module while a release is pending; the Safe transaction succeeds).
   val H11_disableNeverBlockedByModule = C::modules.contains(MOD) implies
     C::opOk(C::core, { kind: "disableModule", a: MOD, b: ZERO, t: 0 })
   // T1 (conditional, B6): after startRelease, with no activity, the window open, module enabled, module guard
@@ -499,7 +508,7 @@ module heir_release {
   val allInvariants = and {
     H1_releasedToHeirs, H2_finalizeTiming, H2b_liveness, H2c_noReplay, H4p_enabledAtAct,
     H3_onePending, H15_configureClearsPending, H5_onlySafeConfigures, H6_onlyOwnerSelectors, H7_netChangeStopsFinalize,
-    H8_timeMonotone, H9_soloBudget, H11_disableNeverBlockedByModule, T1_finalizeNotStuck, T3_routeBEnabled, T2b_postpone,
+    H8_timeMonotone, H9_soloBudget, T1_finalizeNotStuck, T3_routeBEnabled, T2b_postpone,
     H12_noHeirLeak, H13_freshSalt, H14_exactReveal, coreInvariants,
   }
 
@@ -654,6 +663,18 @@ module heir_release {
     initVault(OWN, 2, Set(), { heirs: Set("0x0"), ht: 1, salt: 1 })
       .then(tick(INACTIVITY)).then(startRelease).then(tick(DELAY)).expect(hv.releaseAt == INACTIVITY + DELAY)
       .then(finalizeRelease({ heirs: Set("0x0"), ht: 1, salt: 1 })).fail()
+
+  // N1: a reserved address is inside the model domain, so only the reserved-address clause rejects it.
+  run reservedHeirIsRejectedByItsClauseTest =
+    vault2of3.expect(and {
+      heirsInDomain({ heirs: Set("0x0", "h1"), ht: 1, salt: 1 }),
+      not(validHeirs({ heirs: Set("0x0", "h1"), ht: 1, salt: 1 })),
+      heirsInDomain({ heirs: Set(SENTINEL, "h1"), ht: 1, salt: 1 }),
+      not(validHeirs({ heirs: Set(SENTINEL, "h1"), ht: 1, salt: 1 })),
+      heirsInDomain({ heirs: Set("safe"), ht: 1, salt: 1 }), not(validHeirs({ heirs: Set("safe"), ht: 1, salt: 1 })),
+      heirsInDomain({ heirs: Set(MOD), ht: 1, salt: 1 }), not(validHeirs({ heirs: Set(MOD), ht: 1, salt: 1 })),
+      validHeirs({ heirs: Set("h1"), ht: 1, salt: 1 }),
+    })
 
   // ---- B2 (review 9 Dec): A -> B -> A through another module is NOT activity (net change only) ----
   // Owner set: dave added, then removed. Net change: none. The release continues, and H2 (net) holds.
