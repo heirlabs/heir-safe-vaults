@@ -1,0 +1,50 @@
+# heir stage 3: quint run
+model-only, not a Solidity proof
+date_utc: 2026-12-09T15:28:27Z
+quint: 0.33.1
+apalache: 0.62.4 (quint default)
+java: openjdk version "21.0.10" 2026-01-20
+host: Darwin arm64
+bounds: owners <= 4 initial (alice, bob, carol, dave) plus heirs h1, h2; heirs drawn from {bob, h1, h2, 0x0}; other module m4337; salts {1..4}; MAX_HEIRS 3; MAX_OWNERS 5; time grid {1s, 14d-1s, 14d, 14d+1s, 30d, 180d-1s, 180d, 194d-1s, 194d, 194d+1s}; max-samples=20000; max-steps=25
+seed: 0x48454952
+
+## simulation, all invariants
+$ quint run --main=heir --invariant=allInvariants --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[ok] No violation found (39361ms at 508 traces/second).
+exit_code: 0  seconds: 41
+
+## witness W_neverReleased (must be violated)
+$ quint run --main=heir --invariant=W_neverReleased --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (5891ms at 520 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 7
+
+RESULT: witness W_neverReleased reached (expected)
+## witness W_neverSoloCancel (must be violated)
+$ quint run --main=heir --invariant=W_neverSoloCancel --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (74ms at 27 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 2
+
+RESULT: witness W_neverSoloCancel reached (expected)
+## witness W_neverSync (must be violated)
+$ quint run --main=heir --invariant=W_neverSync --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (77ms at 52 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 2
+
+RESULT: witness W_neverSync reached (expected)
+## witness W_neverRouteB (must be violated)
+$ quint run --main=heir --invariant=W_neverRouteB --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (148ms at 297 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 1
+
+RESULT: witness W_neverRouteB reached (expected)
+## witness W_neverThirdSolo (must be violated)
+$ quint run --main=heir --invariant=W_neverThirdSolo --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (220ms at 409 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 2
+
+RESULT: witness W_neverThirdSolo reached (expected)

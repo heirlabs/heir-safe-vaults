@@ -1,29 +1,29 @@
 # stage 4: quint verify
 model-only, not a Solidity proof
-date_utc: 2026-12-09T13:25:20Z
+date_utc: 2026-12-09T15:26:31Z
 quint: 0.33.1
 apalache: 0.62.4 (quint default)
 java: openjdk version "21.0.10" 2026-01-20
 host: Darwin arm64
-bounds: owners <= 4 (alice, bob, carol, dave) plus 0x0, 0x1, safe; modules <= 2; hashes {0,1}; threshold/new threshold 0..4 (inductive); owners <= 3; modules <= 2; action set split: structural (owner/module/guard paths) and signatures (approveHash + checkSignatures) (bounded, max-steps=4)
+bounds: owners <= 4 (alice, bob, carol, dave) plus 0x0, 0x1, safe; modules <= 2; hashes {0,1}; threshold/new threshold 0..4 (inductive); owners <= 3; modules <= 2; action set split: structural (owner/module/guard paths) and signatures (approveHash + checkSignatures); max-steps 4 (core_sigs: 12) (bounded, max-steps=4)
 seed: 0x48454952
 
 ## inductive invariant coreInductive (TypeOK and allInvariants), all actions
 $ quint verify --main=core --inductive-invariant=coreInductive core_instances.qnt
-The outcome is: NoError                                           I@13:25:26.313
-The outcome is: NoError                                           I@13:25:28.574
-[ok] No violation found (6972ms).
-exit_code: 0  seconds: 9
+The outcome is: NoError                                           I@15:26:37.792
+The outcome is: NoError                                           I@15:26:39.922
+[ok] No violation found (6780ms).
+exit_code: 0  seconds: 8
 
 ## bounded core_struct allInvariants max-steps=4
 $ quint verify --main=core_struct --invariant=allInvariants --max-steps=4 core_instances.qnt
-The outcome is: NoError                                           I@13:26:18.804
-[ok] No violation found (48699ms).
-exit_code: 0  seconds: 50
+The outcome is: NoError                                           I@15:27:34.297
+[ok] No violation found (52850ms).
+exit_code: 0  seconds: 54
 
-## bounded core_sigs allInvariants max-steps=4
-$ quint verify --main=core_sigs --invariant=allInvariants --max-steps=4 core_instances.qnt
-The outcome is: NoError                                           I@13:26:25.639
-[ok] No violation found (5288ms).
-exit_code: 0  seconds: 7
+## bounded core_sigs allInvariants max-steps=12
+$ quint verify --main=core_sigs --invariant=allInvariants --max-steps=12 core_instances.qnt
+The outcome is: NoError                                           I@15:27:42.213
+[ok] No violation found (6325ms).
+exit_code: 0  seconds: 8
 

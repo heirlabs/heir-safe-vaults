@@ -1,0 +1,41 @@
+# lifecycle stages 2, 3, 5
+model-only, not a Solidity proof
+date_utc: 2026-12-09T15:39:04Z
+quint: 0.33.1
+apalache: 0.62.4 (quint default)
+java: openjdk version "21.0.10" 2026-01-20
+host: Darwin arm64
+bounds: same instance as heir (owners <= 4, heirs from {bob, h1, h2}); migrateModule = Route A configure that replaces the module; max-samples=20000; max-steps=25
+seed: 0x48454952
+
+## typecheck vault_lifecycle.qnt
+$ quint typecheck vault_lifecycle.qnt
+exit_code: 0  seconds: 1
+
+## scenario tests
+$ quint test --main=lifecycle --seed=0x48454952 heir_instances.qnt
+    ok lifecycle::vault_lifecycle::migratePendingReleaseTest passed 1 test(s)
+    ok lifecycle::vault_lifecycle::migrateThenReleaseNewHeirsTest passed 1 test(s)
+    ok lifecycle::vault_lifecycle::oldPreimageDeadAfterMigrationTest passed 1 test(s)
+  3 passing (178ms)
+exit_code: 0  seconds: 2
+
+## simulation, allInvariants (L1-L3 and all module invariants)
+$ quint run --main=lifecycle --init=init --step=step --invariant=allInvariants --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[ok] No violation found (37199ms at 538 traces/second).
+exit_code: 0  seconds: 38
+
+## witness W_neverMigratesPending (must be violated)
+$ quint run --main=lifecycle --init=init --step=step --invariant=W_neverMigratesPending --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (76ms at 13 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 2
+
+RESULT: witness W_neverMigratesPending reached (expected)
+## lifecycle mutant configure_keeps_pending against L2_oldPendingDoesNotCarryOver
+$ quint run --main=lmut_configure_keeps_pending --init=init --step=step --invariant=L2_oldPendingDoesNotCarryOver --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (71ms at 14 traces/second).
+error: Invariant violated
+exit_code: 1  seconds: 2
+
+RESULT: lifecycle mutant configure_keeps_pending killed

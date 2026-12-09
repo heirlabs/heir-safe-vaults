@@ -1,71 +1,71 @@
 # stage 5: spec mutants (each must fail)
 model-only, not a Solidity proof
-date_utc: 2026-12-09T13:26:26Z
+date_utc: 2026-12-09T15:27:42Z
 quint: 0.33.1
 apalache: 0.62.4 (quint default)
 java: openjdk version "21.0.10" 2026-01-20
 host: Darwin arm64
-bounds: owners <= 3; modules <= 2; action set split: structural (owner/module/guard paths) and signatures (approveHash + checkSignatures); max-steps=4
+bounds: owners <= 3; modules <= 2; action set split: structural (owner/module/guard paths) and signatures (approveHash + checkSignatures); max-steps 4 (core_sigs: 12); max-steps=4
 seed: 0x48454952
 
 ## mutant threshold_unbounded against S1_thresholdSane
 $ quint verify --main=mut_threshold_unbounded --invariant=S1_thresholdSane --max-steps=4 core_instances.qnt
-State 1: state invariant 1 violated.                              I@13:26:32.143
-Found 1 error(s)                                                  I@13:26:32.144
-The outcome is: Error                                             I@13:26:32.147
-[violation] Found an issue (4742ms).
+State 1: state invariant 1 violated.                              I@15:27:48.698
+Found 1 error(s)                                                  I@15:27:48.699
+The outcome is: Error                                             I@15:27:48.701
+[violation] Found an issue (4720ms).
 error: found a counterexample
-exit_code: 1  seconds: 6
+exit_code: 1  seconds: 7
 
 RESULT: mutant threshold_unbounded killed
 ## mutant nonce_not_incremented against S3_nonceNoReplay
 $ quint verify --main=mut_nonce_not_incremented --invariant=S3_nonceNoReplay --max-steps=4 core_instances.qnt
-State 1: state invariant 0 violated.                              I@13:26:38.820
-Found 1 error(s)                                                  I@13:26:38.827
-The outcome is: Error                                             I@13:26:38.832
-[violation] Found an issue (5157ms).
+State 1: state invariant 0 violated.                              I@15:27:54.991
+Found 1 error(s)                                                  I@15:27:54.993
+The outcome is: Error                                             I@15:27:54.995
+[violation] Found an issue (4735ms).
 error: found a counterexample
-exit_code: 1  seconds: 7
+exit_code: 1  seconds: 6
 
 RESULT: mutant nonce_not_incremented killed
 ## mutant relayer_as_executor against H10_executorZero
 $ quint verify --main=mut_relayer_as_executor --invariant=H10_executorZero --max-steps=4 core_instances.qnt
-State 1: state invariant 0 violated.                              I@13:26:45.661
-Found 1 error(s)                                                  I@13:26:45.662
-The outcome is: Error                                             I@13:26:45.670
-[violation] Found an issue (5297ms).
+State 1: state invariant 0 violated.                              I@15:28:01.289
+Found 1 error(s)                                                  I@15:28:01.289
+The outcome is: Error                                             I@15:28:01.292
+[violation] Found an issue (4730ms).
 error: found a counterexample
-exit_code: 1  seconds: 7
+exit_code: 1  seconds: 6
 
 RESULT: mutant relayer_as_executor killed
 ## mutant sentinel_owner_allowed against S2_ownersValid
 $ quint verify --main=mut_sentinel_owner_allowed --invariant=S2_ownersValid --max-steps=4 core_instances.qnt
-State 1: state invariant 0 violated.                              I@13:26:52.053
-Found 1 error(s)                                                  I@13:26:52.055
-The outcome is: Error                                             I@13:26:52.063
-[violation] Found an issue (4856ms).
+State 1: state invariant 0 violated.                              I@15:28:07.581
+Found 1 error(s)                                                  I@15:28:07.583
+The outcome is: Error                                             I@15:28:07.586
+[violation] Found an issue (4698ms).
 error: found a counterexample
-exit_code: 1  seconds: 6
+exit_code: 1  seconds: 7
 
 RESULT: mutant sentinel_owner_allowed killed
 ## mutant route_b_gated_by_guard against T3core_routeBAvailable
 $ quint verify --main=mut_route_b_gated_by_guard --invariant=T3core_routeBAvailable --max-steps=4 core_instances.qnt
-State 1: state invariant 0 violated.                              I@13:26:58.931
-Found 1 error(s)                                                  I@13:26:58.933
-The outcome is: Error                                             I@13:26:58.935
-[violation] Found an issue (5295ms).
+State 1: state invariant 0 violated.                              I@15:28:13.954
+Found 1 error(s)                                                  I@15:28:13.955
+The outcome is: Error                                             I@15:28:13.957
+[violation] Found an issue (4766ms).
 error: found a counterexample
-exit_code: 1  seconds: 7
+exit_code: 1  seconds: 6
 
 RESULT: mutant route_b_gated_by_guard killed
 ## mutant module_enable_unauthorized against S4_modulesOnlyAuthorized
 $ quint verify --main=mut_module_enable_unauthorized --invariant=S4_modulesOnlyAuthorized --max-steps=4 core_instances.qnt
-State 1: state invariant 0 violated.                              I@13:27:07.422
-Found 1 error(s)                                                  I@13:27:07.428
-The outcome is: Error                                             I@13:27:07.434
-[violation] Found an issue (6939ms).
+State 1: state invariant 0 violated.                              I@15:28:20.290
+Found 1 error(s)                                                  I@15:28:20.291
+The outcome is: Error                                             I@15:28:20.294
+[violation] Found an issue (4753ms).
 error: found a counterexample
-exit_code: 1  seconds: 8
+exit_code: 1  seconds: 6
 
 RESULT: mutant module_enable_unauthorized killed
 overall: PASS

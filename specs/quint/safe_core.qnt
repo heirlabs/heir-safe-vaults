@@ -164,6 +164,31 @@ module safe_core {
     ownersChangedWithoutNonce' = ownersChangedWithoutNonce, lastCheckOk' = lastCheckOk, lastCheckConsent' = lastCheckConsent, lastCheckThreshold' = lastCheckThreshold,
   }
 
+  // ---- Helpers used by heir_release.qnt (PR-1b) ----
+  // Core state does not change (a call that only touches module storage, or a view).
+  action coreUnchanged(path: str): bool = all {
+    setCore(core), nonce' = nonce, lastExecutedNonce' = lastExecutedNonce, execCount' = execCount,
+    approved' = approved, singleton' = singleton, lastPath' = path, prevModules' = modules,
+    ownersChangedWithoutNonce' = ownersChangedWithoutNonce,
+    lastCheckOk' = lastCheckOk, lastCheckConsent' = lastCheckConsent, lastCheckThreshold' = lastCheckThreshold,
+  }
+  // The HEIR module's owner swap (build spec 2.3): addOwnerWithThreshold, removeOwner and
+  // changeThreshold, each through execTransactionFromModule, in one transaction. No nonce bump.
+  // Preconditions of the module's three-call owner swap (addOwnerWithThreshold, removeOwner, changeThreshold).
+  def swapOwnersOk(m: str, newOwners: Set[str], newThreshold: int): bool = and {
+    modules.contains(m), moduleGuard != "reverting",
+    newOwners != Set(), newOwners.forall(o => addrs.contains(o) and validOwnerAddr(o)),
+    newThreshold >= 1, newThreshold <= countIn(newOwners),
+  }
+  action moduleSwapOwners(m: str, newOwners: Set[str], newThreshold: int): bool = all {
+    swapOwnersOk(m, newOwners, newThreshold),
+    setCore({ ...core, owners: newOwners, threshold: newThreshold }),
+    nonce' = nonce, lastExecutedNonce' = lastExecutedNonce, execCount' = execCount,
+    approved' = approved, singleton' = singleton, lastPath' = "module", prevModules' = modules,
+    ownersChangedWithoutNonce' = true,
+    lastCheckOk' = lastCheckOk, lastCheckConsent' = lastCheckConsent, lastCheckThreshold' = lastCheckThreshold,
+  }
+
   // Safe.sol:380: only an owner may approve a hash (GS030).
   action approveHash(o: str, h: int): bool = all {
     owners.contains(o),

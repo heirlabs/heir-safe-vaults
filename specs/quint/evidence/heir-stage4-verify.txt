@@ -1,0 +1,46 @@
+# heir stage 4: quint verify (reduced instance)
+model-only, not a Solidity proof
+date_utc: 2026-12-09T15:29:22Z
+quint: 0.33.1
+apalache: 0.62.4 (quint default)
+java: openjdk version "21.0.10" 2026-01-20
+host: Darwin arm64
+bounds: heir_small: owners alice, bob, carol (+ heirs h1, h2, bob); other module m4337; stepV; time deltas {14d, 180d}; salts {1,2}; max-steps=4
+seed: 0x48454952
+
+## bounded heir_small allInvariants max-steps=4
+$ quint verify --main=heir_small --init=init --step=stepV --invariant=allInvariants --max-steps=4 heir_instances.qnt
+The outcome is: NoError                                           I@15:37:56.445
+[ok] No violation found (505605ms).
+exit_code: 0  seconds: 515
+
+## witness W_neverReleased (must be violated) max-steps=4
+$ quint verify --main=heir_small --init=init --step=stepV --invariant=W_neverReleased --max-steps=4 heir_instances.qnt
+State 4: state invariant 0 violated.                              I@15:38:24.220
+Found 1 error(s)                                                  I@15:38:24.225
+The outcome is: Error                                             I@15:38:24.271
+[violation] Found an issue (19254ms).
+error: found a counterexample
+exit_code: 1  seconds: 27
+
+RESULT: witness W_neverReleased reached (expected)
+## witness W_neverSoloCancel (must be violated) max-steps=4
+$ quint verify --main=heir_small --init=init --step=stepV --invariant=W_neverSoloCancel --max-steps=4 heir_instances.qnt
+State 3: state invariant 0 violated.                              I@15:38:45.532
+Found 1 error(s)                                                  I@15:38:45.536
+The outcome is: Error                                             I@15:38:45.567
+[violation] Found an issue (12936ms).
+error: found a counterexample
+exit_code: 1  seconds: 22
+
+RESULT: witness W_neverSoloCancel reached (expected)
+## witness W_neverRouteB (must be violated) max-steps=4
+$ quint verify --main=heir_small --init=init --step=stepV --invariant=W_neverRouteB --max-steps=4 heir_instances.qnt
+State 1: state invariant 0 violated.                              I@15:39:03.459
+Found 1 error(s)                                                  I@15:39:03.461
+The outcome is: Error                                             I@15:39:03.474
+[violation] Found an issue (9494ms).
+error: found a counterexample
+exit_code: 1  seconds: 18
+
+RESULT: witness W_neverRouteB reached (expected)

@@ -1,0 +1,13 @@
+# T1 mutant finalize_skips_heir_validation: targeted quint run (box, 2026-12-09T16:26:57Z)
+quint: 0.33.1; seed 0x48454952; max-samples 20000; max-steps 25
+## mutant (must be violated)
+$ quint run --main=hmut_finalize_skips_heir_validation --invariant=T1_finalizeNotStuck --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[violation] Found an issue (151ms at 33 traces/second).
+error: Invariant violated
+(quint exited non-zero: "error: Invariant violated"; the exit code shown by the pipe was grep's)
+## real model (must hold)
+$ quint run --main=heir --invariant=T1_finalizeNotStuck --max-samples=20000 --max-steps=25 --seed=0x48454952 heir_instances.qnt
+[ok] No violation found (55360ms at 361 traces/second).
+## scenario tests unchanged
+  32 passing (3654ms)
+(State trace of the counterexample omitted; it commits heirs {0x0, h1}, threshold 2. Re-run the first command to see it.)

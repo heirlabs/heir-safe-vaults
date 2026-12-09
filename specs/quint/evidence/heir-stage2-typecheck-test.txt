@@ -1,0 +1,55 @@
+# heir stage 2: typecheck, test
+model-only, not a Solidity proof
+date_utc: 2026-12-09T15:28:20Z
+quint: 0.33.1
+apalache: 0.62.4 (quint default)
+java: openjdk version "21.0.10" 2026-01-20
+host: Darwin arm64
+bounds: owners <= 4 initial (alice, bob, carol, dave) plus heirs h1, h2; heirs drawn from {bob, h1, h2, 0x0}; other module m4337; salts {1..4}; MAX_HEIRS 3; MAX_OWNERS 5; time grid {1s, 14d-1s, 14d, 14d+1s, 30d, 180d-1s, 180d, 194d-1s, 194d, 194d+1s}
+seed: 0x48454952
+
+## typecheck heir_release.qnt
+$ quint typecheck heir_release.qnt
+exit_code: 0  seconds: 1
+
+## typecheck heir_instances.qnt
+$ quint typecheck heir_instances.qnt
+exit_code: 0  seconds: 1
+
+## scenario tests (run ...Test)
+$ quint test --main=heir --seed=0x48454952 heir_instances.qnt
+    ok heir::heir_release::releaseHappyPathTest passed 1 test(s)
+    ok heir::heir_release::finalizeOneSecondEarlyFailsTest passed 1 test(s)
+    ok heir::heir_release::startOneSecondEarlyFailsTest passed 1 test(s)
+    ok heir::heir_release::finalizeAfterWindowFailsTest passed 1 test(s)
+    ok heir::heir_release::finalizeAtWindowEndTest passed 1 test(s)
+    ok heir::heir_release::moduleOwnerChangeCancelsPendingTest passed 1 test(s)
+    ok heir::heir_release::safeTxCancelsPendingTest passed 1 test(s)
+    ok heir::heir_release::plain4337SpendIsNotLivenessTest passed 1 test(s)
+    ok heir::heir_release::wrongSaltRevealFailsTest passed 1 test(s)
+    ok heir::heir_release::preimageLostReconfigureTest passed 1 test(s)
+    ok heir::heir_release::preimageLostThenReconfiguredTest passed 1 test(s)
+    ok heir::heir_release::reconfigureNeedsFreshSaltTest passed 1 test(s)
+    ok heir::heir_release::soloCancelBudgetTest passed 1 test(s)
+    ok heir::heir_release::sameOwnerTwiceFailsTest passed 1 test(s)
+    ok heir::heir_release::cooldownBlocksStartTest passed 1 test(s)
+    ok heir::heir_release::fourthSoloCancelImpossibleTest passed 1 test(s)
+    ok heir::heir_release::threshold1CancelIsCheckInTest passed 1 test(s)
+    ok heir::heir_release::removedOwnerCannotCancelTest passed 1 test(s)
+    ok heir::heir_release::signedCancelEip1271Test passed 1 test(s)
+    ok heir::heir_release::signedCancelRevertingOwnerFailsTest passed 1 test(s)
+    ok heir::heir_release::signedCancelReplayFailsTest passed 1 test(s)
+    ok heir::heir_release::routeBCheckInTest passed 1 test(s)
+    ok heir::heir_release::routeBOneShortFailsTest passed 1 test(s)
+    ok heir::heir_release::routeBDeadlineBeyondCapFailsTest passed 1 test(s)
+    ok heir::heir_release::disabledModuleCannotStartTest passed 1 test(s)
+    ok heir::heir_release::staleReenableWithoutConfigureImpossibleTest passed 1 test(s)
+    ok heir::heir_release::reenableWithConfigureClearsTest passed 1 test(s)
+    ok heir::heir_release::invalidHeirsBlockFinalizeTest passed 1 test(s)
+    ok heir::heir_release::abaOwnerChangeIsNotActivityTest passed 1 test(s)
+    ok heir::heir_release::abaThresholdIsNotActivityTest passed 1 test(s)
+    ok heir::heir_release::swapOwnerIsActivityTest passed 1 test(s)
+    ok heir::heir_release::netThresholdChangeIsActivityTest passed 1 test(s)
+  32 passing (1752ms)
+exit_code: 0  seconds: 4
+
