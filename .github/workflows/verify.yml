@@ -63,6 +63,8 @@ jobs:
         run: make fixtures-fetch
       - name: Stage 6 forge test (local mode + fork mode on 84532 and 46630)
         run: make forge
+      - name: Module bytecode has no BLOBHASH or BLOBBASEFEE (unsupported on 4663 and 46630)
+        run: make opcodes
       - name: Fixtures rebuild byte-for-byte from pinned sources
         run: make fixtures
       - name: Stage 9 attestation self-test (must reject a wrong address and a wrong codeHash)

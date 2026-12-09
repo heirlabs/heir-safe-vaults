@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: LGPL-3.0-only
 # Rebuild test/fixtures/onchain from deployed runtime code, for contracts whose published build does not
 # reproduce the canonical address (Safe4337Module 0.3.0, passkey 0.2.1, EntryPoint v0.7) and for the
 # Safe Singleton Factory that local tests use to CREATE2 the Safe 1.5.0 set.
