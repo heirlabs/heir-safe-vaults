@@ -1,0 +1,126 @@
+heir-safe-vaults PR-2 head ec8f4fc, Mac Studio, 2026-12-09 14:10 WET
+forge Version: 1.9.0
+cast Version: 1.9.0
+forge-std v1.17.0 f3dae6e
+macOS 26.5.1
+quint: no specs on this branch
+forge fmt --check
+EntryPointV07: fetched, codeHash ok
+SenderCreatorV07: fetched, codeHash ok
+forge test -vv
+Compiling 29 files with Solc 0.8.28
+Solc 0.8.28 finished in 1.21s
+Compiler run successful!
+
+Ran 3 tests for test/Manifests.t.sol:ManifestsTest
+[PASS] test_OnchainConstantsMatchManifest() (gas: 150058)
+[PASS] test_SafeConstantsMatchManifest() (gas: 161280)
+[PASS] test_SafeInitcodeYieldsCanonicalCreate2Address() (gas: 1476033)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 2.84ms (5.34ms CPU time)
+
+Ran 12 tests for test/harness/LocalHarness.t.sol:LocalHarnessTest
+[PASS] test_CanonicalSafeSetMatchesSafeDeployments() (gas: 192124)
+[PASS] test_CreateSafe2of3() (gas: 392333)
+[PASS] test_ExecTransactionRevertsBelowThreshold() (gas: 399761)
+[PASS] test_ExecTransactionRevertsForNonOwnerSigner() (gas: 411447)
+[PASS] test_ExecTransactionWithThresholdSignatures() (gas: 445163)
+[PASS] test_MultiSendCallOnlyBatch() (gas: 524124)
+[PASS] test_OnchainFixturesMatch() (gas: 168003)
+[PASS] test_PasskeySignerAcceptsWebAuthnAssertion() (gas: 1249677)
+[PASS] test_PasskeySignerAddressIsDeterministic() (gas: 122688)
+[PASS] test_Safe4337UserOperation() (gas: 552477)
+[PASS] test_SafeVersionIs150() (gas: 14798)
+[PASS] test_SingletonIsLocked() (gas: 43511)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 13.96ms (49.81ms CPU time)
+
+Ran 12 tests for test/harness/ForkHarness.t.sol:ForkBaseSepoliaHarnessTest
+[PASS] test_CanonicalSafeSetMatchesSafeDeployments() (gas: 189974)
+[PASS] test_CreateSafe2of3() (gas: 392290)
+[PASS] test_ExecTransactionRevertsBelowThreshold() (gas: 399773)
+[PASS] test_ExecTransactionRevertsForNonOwnerSigner() (gas: 411471)
+[PASS] test_ExecTransactionWithThresholdSignatures() (gas: 445151)
+[PASS] test_MultiSendCallOnlyBatch() (gas: 524112)
+[PASS] test_OnchainFixturesMatch() (gas: 166369)
+[PASS] test_PasskeySignerAcceptsWebAuthnAssertion() (gas: 1249677)
+[PASS] test_PasskeySignerAddressIsDeterministic() (gas: 122688)
+[PASS] test_Safe4337UserOperation() (gas: 532589)
+[PASS] test_SafeVersionIs150() (gas: 14712)
+[PASS] test_SingletonIsLocked() (gas: 43511)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 617.92ms (90.68ms CPU time)
+
+Ran 12 tests for test/harness/ForkHarness.t.sol:ForkRhTestnetHarnessTest
+[PASS] test_CanonicalSafeSetMatchesSafeDeployments() (gas: 189974)
+[PASS] test_CreateSafe2of3() (gas: 392290)
+[PASS] test_ExecTransactionRevertsBelowThreshold() (gas: 399761)
+[PASS] test_ExecTransactionRevertsForNonOwnerSigner() (gas: 411459)
+[PASS] test_ExecTransactionWithThresholdSignatures() (gas: 445139)
+[PASS] test_MultiSendCallOnlyBatch() (gas: 524112)
+[PASS] test_OnchainFixturesMatch() (gas: 166369)
+[PASS] test_PasskeySignerAcceptsWebAuthnAssertion() (gas: 1249677)
+[PASS] test_PasskeySignerAddressIsDeterministic() (gas: 122688)
+[PASS] test_Safe4337UserOperation() (gas: 532589)
+[PASS] test_SafeVersionIs150() (gas: 14712)
+[PASS] test_SingletonIsLocked() (gas: 43511)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 4.39s (15.48s CPU time)
+
+Ran 4 test suites in 4.39s (5.02s CPU time): 39 tests passed, 0 failed, 0 skipped (39 total tests)
+script/fixtures/extract-safe.sh
+wrote test/fixtures/safe-1.5.0/manifest.json and 12 initcode files
+git diff --exit-code -- test/fixtures/safe-1.5.0
+script/attest.sh --self-test
+self-test ok: true manifests pass; wrong address and wrong codeHash both rejected
+script/attest.sh
+## Bytecode attestation
+
+safe-deployments commit: 9884ff9a5d533f8676d032a6cc34100cfa80deb9, npm: @safe-global/safe-smart-account@1.5.0
+
+### Offline: fixture initcode -> canonical CREATE2 address
+
+| contract | canonical address | result |
+|---|---|---|
+| Safe | `0xFf51A5898e281Db6DfC7855790607438dF2ca44b` | ok |
+| SafeL2 | `0xEdd160fEBBD92E350D4D398fb636302fccd67C7e` | ok |
+| SafeProxyFactory | `0x14F2982D601c9458F93bd70B218933A6f8165e7b` | ok |
+| CompatibilityFallbackHandler | `0x3EfCBb83A4A7AfcB4F68D501E2c2203a38be77f4` | ok |
+| ExtensibleFallbackHandler | `0x85a8ca358D388530ad0fB95D0cb89Dd44Fc242c3` | ok |
+| TokenCallbackHandler | `0x54e86d004d71a8D2112ec75FaCE57D730b0433F3` | ok |
+| MultiSend | `0x218543288004CD07832472D464648173c77D7eB7` | ok |
+| MultiSendCallOnly | `0xA83c336B20401Af773B6219BA5027174338D1836` | ok |
+| SignMessageLib | `0x4FfeF8222648872B3dE295Ba1e49110E61f5b5aa` | ok |
+| CreateCall | `0x2Ef5ECfbea521449E4De05EDB1ce63B75eDA90B4` | ok |
+| SafeToL2Setup | `0x900C7589200010D6C6eCaaE5B06EBe653bc2D82a` | ok |
+| SimulateTxAccessor | `0x07EfA797c55B5DdE3698d876b277aBb6B893654C` | ok |
+
+### Online: keccak256(code) at canonical addresses
+
+| contract | 1 | 8453 | 84532 | 4663 | 46630 |
+|---|---|---|---|---|---|
+| Safe | ok | ok | ok | ok | ok |
+| SafeL2 | ok | ok | ok | ok | ok |
+| SafeProxyFactory | ok | ok | ok | ok | ok |
+| CompatibilityFallbackHandler | ok | ok | ok | ok | ok |
+| ExtensibleFallbackHandler | ok | ok | ok | ok | ok |
+| TokenCallbackHandler | ok | ok | ok | ok | ok |
+| MultiSend | ok | ok | ok | ok | ok |
+| MultiSendCallOnly | ok | ok | ok | ok | ok |
+| SignMessageLib | ok | ok | ok | ok | ok |
+| CreateCall | ok | ok | ok | ok | ok |
+| SafeToL2Setup | ok | ok | ok | ok | ok |
+| SimulateTxAccessor | ok | ok | ok | ok | ok |
+| SafeSingletonFactory | ok | ok | ok | ok | ok |
+| EntryPointV07 | ok | ok | ok | ok | ok |
+| SenderCreatorV07 | ok | ok | ok | ok | ok |
+| Safe4337Module | ok | ok | ok | ok | ok |
+| SafeModuleSetup | ok | ok | ok | ok | ok |
+| SafeWebAuthnSignerFactory | ok | ok | ok | ok | ok |
+| SafeWebAuthnSignerSingleton | ok | ok | ok | ok | ok |
+| SafeWebAuthnSharedSigner | ok | ok | ok | ok | ok |
+| DaimoP256Verifier | ok | ok | ok | ok | ok |
+
+Module codehash: no module yet (PR-3a/3b add HeirModuleSetup and HeirReleaseModule here).
+
+attestation: PASS
+real 44.84
+user 7.06
+sys 6.56
+make verify exit: 0

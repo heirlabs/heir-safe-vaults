@@ -1,0 +1,88 @@
+heir-safe-vaults PR-2 commit 9cf1aa9 (red first: harness tests before fixtures), Mac Studio, 2026-12-09 14:11 WET
+forge Version: 1.9.0
+--- local mode (RPC_84532 / RPC_46630 unset)
+Compiling 29 files with Solc 0.8.28
+Solc 0.8.28 finished in 1.22s
+Compiler run successful!
+
+Ran 1 test for test/harness/ForkHarness.t.sol:ForkBaseSepoliaHarnessTest
+[SKIP: skipped: RPC_84532 not set] setUp() (gas: 0)
+Suite result: ok. 0 passed; 0 failed; 1 skipped; finished in 408.75µs (0.00ns CPU time)
+
+Ran 1 test for test/harness/ForkHarness.t.sol:ForkRhTestnetHarnessTest
+[SKIP: skipped: RPC_46630 not set] setUp() (gas: 0)
+Suite result: ok. 0 passed; 0 failed; 1 skipped; finished in 347.29µs (0.00ns CPU time)
+
+Ran 1 test for test/harness/LocalHarness.t.sol:LocalHarnessTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] setUp() (gas: 0)
+Suite result: FAILED. 0 passed; 1 failed; 0 skipped; finished in 437.79µs (0.00ns CPU time)
+
+Ran 3 tests for test/Manifests.t.sol:ManifestsTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] test_OnchainConstantsMatchManifest() (gas: 12947)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_SafeConstantsMatchManifest() (gas: 13734)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_SafeInitcodeYieldsCanonicalCreate2Address() (gas: 13778)
+Suite result: FAILED. 0 passed; 3 failed; 0 skipped; finished in 487.88µs (543.62µs CPU time)
+
+Ran 4 test suites in 5.62ms (1.68ms CPU time): 0 tests passed, 4 failed, 2 skipped (6 total tests)
+
+Failing tests:
+Encountered 3 failing tests in test/Manifests.t.sol:ManifestsTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] test_OnchainConstantsMatchManifest() (gas: 12947)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_SafeConstantsMatchManifest() (gas: 13734)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_SafeInitcodeYieldsCanonicalCreate2Address() (gas: 13778)
+
+Encountered 1 failing test in test/harness/LocalHarness.t.sol:LocalHarnessTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] setUp() (gas: 0)
+
+Encountered a total of 4 failing tests, 0 tests succeeded
+
+Tip: Run `forge test --rerun` to retry only the 4 failed tests
+Tip: Run `forge test --debug --match-test <TEST_NAME>` to inspect one failing test in the debugger
+--- fork mode
+No files changed, compilation skipped
+
+Ran 12 tests for test/harness/ForkHarness.t.sol:ForkBaseSepoliaHarnessTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_CanonicalSafeSetMatchesSafeDeployments() (block: 69500000) (gas: 13756)
+[PASS] test_CreateSafe2of3() (gas: 392290)
+[PASS] test_ExecTransactionRevertsBelowThreshold() (gas: 399773)
+[PASS] test_ExecTransactionRevertsForNonOwnerSigner() (gas: 411471)
+[PASS] test_ExecTransactionWithThresholdSignatures() (gas: 445151)
+[PASS] test_MultiSendCallOnlyBatch() (gas: 524112)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] test_OnchainFixturesMatch() (block: 69500000) (gas: 12969)
+[PASS] test_PasskeySignerAcceptsWebAuthnAssertion() (gas: 1249677)
+[PASS] test_PasskeySignerAddressIsDeterministic() (gas: 122688)
+[PASS] test_Safe4337UserOperation() (gas: 532589)
+[PASS] test_SafeVersionIs150() (gas: 14712)
+[PASS] test_SingletonIsLocked() (gas: 43511)
+Suite result: FAILED. 10 passed; 2 failed; 0 skipped; finished in 629.94ms (100.45ms CPU time)
+
+Ran 12 tests for test/harness/ForkHarness.t.sol:ForkRhTestnetHarnessTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_CanonicalSafeSetMatchesSafeDeployments() (block: 163020979) (gas: 13756)
+[PASS] test_CreateSafe2of3() (gas: 392290)
+[PASS] test_ExecTransactionRevertsBelowThreshold() (gas: 399761)
+[PASS] test_ExecTransactionRevertsForNonOwnerSigner() (gas: 411459)
+[PASS] test_ExecTransactionWithThresholdSignatures() (gas: 445139)
+[PASS] test_MultiSendCallOnlyBatch() (gas: 524112)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] test_OnchainFixturesMatch() (block: 163020979) (gas: 12969)
+[PASS] test_PasskeySignerAcceptsWebAuthnAssertion() (gas: 1249677)
+[PASS] test_PasskeySignerAddressIsDeterministic() (gas: 122688)
+[PASS] test_Safe4337UserOperation() (gas: 532589)
+[PASS] test_SafeVersionIs150() (gas: 14712)
+[PASS] test_SingletonIsLocked() (gas: 43511)
+Suite result: FAILED. 10 passed; 2 failed; 0 skipped; finished in 3.44s (8.32s CPU time)
+
+Ran 2 test suites in 3.44s (4.07s CPU time): 20 tests passed, 4 failed, 0 skipped (24 total tests)
+
+Failing tests:
+Encountered 2 failing tests in test/harness/ForkHarness.t.sol:ForkBaseSepoliaHarnessTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_CanonicalSafeSetMatchesSafeDeployments() (block: 69500000) (gas: 13756)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] test_OnchainFixturesMatch() (block: 69500000) (gas: 12969)
+
+Encountered 2 failing tests in test/harness/ForkHarness.t.sol:ForkRhTestnetHarnessTest
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/safe-1.5.0/manifest.json": No such file or directory (os error 2)] test_CanonicalSafeSetMatchesSafeDeployments() (block: 163020979) (gas: 13756)
+[FAIL: vm.readFile: failed to open file "<repo>/test/fixtures/onchain/manifest.json": No such file or directory (os error 2)] test_OnchainFixturesMatch() (block: 163020979) (gas: 12969)
+
+Encountered a total of 4 failing tests, 20 tests succeeded
+
+Tip: Run `forge test --rerun` to retry only the 4 failed tests
+Tip: Run `forge test --debug --match-test <TEST_NAME>` to inspect one failing test in the debugger
