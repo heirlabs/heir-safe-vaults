@@ -8,10 +8,12 @@ Status: work in progress. Nothing here is deployed, audited or ready for use.
 
 ## Layout
 - `specs/quint/`: Quint specifications and model checks (added by PR-1a and PR-1b).
-- `src/`: `HeirReleaseModule.sol` (PR-3b: configure, check-in, start, cancel, finalize, and `sync`, a never-reverting settle for a weekly relayer call; refuses delegatecall), `IHeirReleaseModule.sol`
+- `src/`: `HeirReleaseModule.sol` (PR-3b: configure, check-in, start, cancel, finalize, and `sync`, a settle for a weekly relayer call that does not revert for a real Safe 1.5.x; refuses delegatecall), `IHeirReleaseModule.sol`
   (interface, events, errors, `VaultView`), `ISafeMinimal.sol`, `HeirReveal.sol` (commitment and the one
   definition of valid heirs), `HeirModuleSetup.sol` (PR-3a). Not yet in: the signed check-in and signed cancel
   (Route B), `canStart` and `canFinalize` views.
+- `docs/relayer-runbook.md` (call `sync` once per Safe, never batched), `docs/threat-model.md` (seed for PR-7:
+  any observed change counts, even if later reversed; app copy).
 - `test/module/`: PR-3b tests, run against a real Safe 1.5.0 in the three modes. Evidence:
   `docs/evidence/pr-3b/studio-verify.md`.
 - `test/setup/`, `test/HeirReveal.t.sol`, `test/mocks/`: PR-3a tests (creation flows, validation).

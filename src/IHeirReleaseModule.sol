@@ -66,8 +66,11 @@ interface IHeirReleaseModule {
     /// @notice Settle activity for `safe` without starting anything: if the Safe nonce moved or its owners or
     /// threshold differ from what the module last saw, record a check-in (clearing a pending release). Meant for a
     /// weekly relayer call, so activity is stamped at most one relayer period after it happened.
-    /// @dev Never reverts under a normal call: an unconfigured or released vault is a no-op returning false, and no
-    /// blocker is checked. Like every state-changing entry point, it refuses to run as delegatecall code.
+    /// @dev An unconfigured or released address is a no-op returning false, and no blocker is checked. For a real
+    /// Safe 1.5.x a normal call does not revert. It does revert as delegatecall code (`DelegateCallRefused`), when
+    /// re-entered (`Reentrancy`), and when the configured address is a hostile contract whose `nonce()`,
+    /// `getOwners()` or `getThreshold()` reverts (only that contract's own vault). So a relayer calls it once per
+    /// Safe, or wraps each call in try/catch, and never batches it (docs/relayer-runbook.md).
     /// @return activity True when activity was found and recorded.
     function sync(address safe) external returns (bool activity);
 
