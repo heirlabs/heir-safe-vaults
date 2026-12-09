@@ -176,6 +176,7 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
     }
 
     /// T4 through a real Safe: an owner-signed DELEGATECALL into the module fails, and the Safe's storage is untouched.
+    /// Safe 1.5.0 passes the inner revert data through when safeTxGas and gasPrice are 0, so the error is visible.
     function test_SafeDelegatecallIntoTheModuleFailsAndChangesNothing() public {
         (ISafe safe, uint256[] memory ks) = _std();
         bytes32 s0 = vm.load(address(safe), 0);
@@ -183,7 +184,7 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         HeirReleaseModule.VaultView memory before = module.vaultOf(address(safe));
         bytes memory data = abi.encodeCall(IHeirReleaseModule.checkIn, ());
         bytes memory sigs = signSafeTx(safe, address(module), 0, data, 1, _first(ks, 2));
-        vm.expectRevert(bytes("GS013"));
+        vm.expectRevert(bytes4(keccak256("DelegateCallRefused()")));
         submitSafeTx(safe, address(module), 0, data, 1, sigs);
         assertEq(vm.load(address(safe), 0), s0);
         assertEq(vm.load(address(safe), bytes32(uint256(2))), s2);
