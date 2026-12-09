@@ -88,7 +88,7 @@ if [ "$offline" = 0 ]; then
     done
   done
   echo
-  echo "Module codehash: no module yet (PR-3a/3b add HeirModuleSetup and HeirReleaseModule here)."
+  echo "Module codehash: none yet; our own contracts have no deployment (PR-8 adds deploy scripts and their codehashes)."
 fi
 echo
 if [ "$fail" = 0 ]; then echo "attestation: PASS"; else echo "attestation: FAIL"; exit 1; fi
