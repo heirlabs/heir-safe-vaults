@@ -12,6 +12,8 @@ import {HeirReveal} from "../../src/HeirReveal.sol";
 import {HeirReleaseModule} from "../../src/HeirReleaseModule.sol";
 import {IHeirReleaseModule, BlockReason} from "../../src/IHeirReleaseModule.sol";
 import {MockOtherModule} from "../mocks/MockOtherModule.sol";
+import {FakeSafe} from "../mocks/FakeSafe.sol";
+import {DelegateCaller} from "../mocks/DelegateCaller.sol";
 
 /// Behaviour of the HEIR release module against a REAL Safe 1.5.0 (local fixtures, and read-only forks of 84532 and
 /// 46630). Each test names the Quint invariant or spec rule it covers. Test addresses only (anvil defaults).
@@ -107,6 +109,85 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
         skip(INACTIVITY);
         module.startRelease(address(safe));
         releaseAt = module.vaultOf(address(safe)).releaseAt;
+    }
+
+    // ---- review R7.6: T1 to T4 ----
+    /// T1 (F13): configure refuses anything that does not report Safe 1.5.x.
+    function test_ConfigureRefusesASafeThatIsNot15() public {
+        bytes memory cfg = abi.encodeCall(IHeirReleaseModule.configure, (keccak256("c")));
+        string[3] memory bad = ["1.4.1", "1.5", "2.5.0"];
+        for (uint256 i = 0; i < bad.length; i++) {
+            FakeSafe fake = new FakeSafe(bad[i]);
+            (bool ok, bytes memory ret) = fake.call(address(module), cfg);
+            assertFalse(ok, bad[i]);
+            assertEq(ret, abi.encodeWithSelector(HeirReleaseModule.UnsupportedSafeVersion.selector), bad[i]);
+            assertFalse(module.vaultOf(address(fake)).configured);
+        }
+        FakeSafe good = new FakeSafe("1.5.0");
+        (bool ok2,) = good.call(address(module), cfg);
+        assertTrue(ok2, "1.5.0 is accepted");
+    }
+
+    /// T2: the module itself committed as an heir is refused with IS_MODULE. Safe would accept it as an owner, so
+    /// without this rule the module could become an owner of the vault.
+    function test_FinalizeRefusesTheModuleAsAnHeir() public {
+        address[] memory hs = new address[](2);
+        hs[0] = AnvilKeys.addr(5);
+        hs[1] = address(module);
+        (ISafe safe,) = _vault(3, 2, hs, 1);
+        vm.warp(_toPending(safe));
+        vm.expectRevert(abi.encodeWithSelector(HeirReleaseModule.InvalidHeirs.selector, HeirReveal.IS_MODULE));
+        module.finalizeRelease(address(safe), hs, 1, SALT);
+        assertFalse(safe.isOwner(address(module)));
+    }
+
+    /// T3: the Safe itself committed as an heir is refused by the module's own rule (IS_SAFE), not by Safe's GS203
+    /// surfacing as SwapFailed.
+    function test_FinalizeRefusesTheSafeAsAnHeirWithTheRightError() public {
+        (ISafe safe, uint256[] memory ks) = _std();
+        address[] memory hs = new address[](2);
+        hs[0] = AnvilKeys.addr(5);
+        hs[1] = address(safe);
+        // The Safe's address is known only after creation, so the owners reconfigure with it (a threshold action).
+        bytes32 c = HeirReveal.commitment(hs, 1, SALT);
+        _safeCall(safe, ks, address(module), abi.encodeCall(IHeirReleaseModule.configure, (c)));
+        vm.warp(_toPending(safe));
+        vm.expectRevert(abi.encodeWithSelector(HeirReleaseModule.InvalidHeirs.selector, HeirReveal.IS_SAFE));
+        module.finalizeRelease(address(safe), hs, 1, SALT);
+    }
+
+    /// T4: the module refuses to run as delegatecall code, by an explicit check, for every state-changing entry.
+    function test_DelegatecallIntoTheModuleIsRefused() public {
+        bytes4 refused = bytes4(keccak256("DelegateCallRefused()"));
+        DelegateCaller dc = new DelegateCaller();
+        bytes[6] memory calls = [
+            abi.encodeCall(IHeirReleaseModule.configure, (keccak256("c"))),
+            abi.encodeCall(IHeirReleaseModule.checkIn, ()),
+            abi.encodeCall(IHeirReleaseModule.startRelease, (address(dc))),
+            abi.encodeCall(IHeirReleaseModule.cancelRelease, (address(dc))),
+            abi.encodeCall(IHeirReleaseModule.finalizeRelease, (address(dc), _heirs(), 1, SALT)),
+            abi.encodeWithSignature("sync(address)", address(dc))
+        ];
+        for (uint256 i = 0; i < calls.length; i++) {
+            (bool ok, bytes memory ret) = dc.run(address(module), calls[i]);
+            assertFalse(ok);
+            assertEq(ret, abi.encodePacked(refused), "explicit delegatecall refusal");
+        }
+    }
+
+    /// T4 through a real Safe: an owner-signed DELEGATECALL into the module fails, and the Safe's storage is untouched.
+    function test_SafeDelegatecallIntoTheModuleFailsAndChangesNothing() public {
+        (ISafe safe, uint256[] memory ks) = _std();
+        bytes32 s0 = vm.load(address(safe), 0);
+        bytes32 s2 = vm.load(address(safe), bytes32(uint256(2)));
+        HeirReleaseModule.VaultView memory before = module.vaultOf(address(safe));
+        bytes memory data = abi.encodeCall(IHeirReleaseModule.checkIn, ());
+        bytes memory sigs = signSafeTx(safe, address(module), 0, data, 1, _first(ks, 2));
+        vm.expectRevert(bytes("GS013"));
+        submitSafeTx(safe, address(module), 0, data, 1, sigs);
+        assertEq(vm.load(address(safe), 0), s0);
+        assertEq(vm.load(address(safe), bytes32(uint256(2))), s2);
+        assertEq(keccak256(abi.encode(module.vaultOf(address(safe)))), keccak256(abi.encode(before)));
     }
 
     // ---- creation, configure, views ----
