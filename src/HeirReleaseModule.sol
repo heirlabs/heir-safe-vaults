@@ -47,6 +47,7 @@ contract HeirReleaseModule is IHeirReleaseModule {
     error SwapFailed();
     error Reentrancy();
     error Overflow();
+    error DelegateCallRefused();
 
     struct Vault {
         uint64 lastCheckIn; // last threshold activity
@@ -67,8 +68,13 @@ contract HeirReleaseModule is IHeirReleaseModule {
     mapping(address safe => mapping(uint32 cycle => mapping(address owner => bool))) private _soloCancelUsed;
     /// @dev Global reentrancy lock, in storage on purpose (not transient): the same code runs on every chain.
     uint256 private _lock = 1;
+    /// @dev This contract's own address, fixed at deployment. Run as delegatecall code (for example a Safe tx with
+    /// operation 1), `address(this)` is the caller instead, and every state-changing entry point refuses to run.
+    address private immutable SELF = address(this);
 
+    /// @dev Every state-changing entry point: refuse delegatecall first, then take the lock.
     modifier nonReentrant() {
+        if (address(this) != SELF) revert DelegateCallRefused();
         if (_lock != 1) revert Reentrancy();
         _lock = 2;
         _;
@@ -116,8 +122,8 @@ contract HeirReleaseModule is IHeirReleaseModule {
         if (block.timestamp < startableAt) revert TooEarly(startableAt);
         if (block.timestamp < v.startAllowedAt) revert CooldownActive(v.startAllowedAt);
 
+        // No owners snapshot here: `_sync` returned false, so `ownersHash` already equals the current value.
         v.releaseAt = _u64(block.timestamp + DELAY);
-        v.ownersHash = _ownersHash(ISafeMinimal(safe));
         emit ReleaseStarted(safe, v.releaseAt);
     }
 

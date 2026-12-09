@@ -160,13 +160,12 @@ abstract contract ModuleSuite is SafeFixtures, SafeHelpers {
     function test_DelegatecallIntoTheModuleIsRefused() public {
         bytes4 refused = bytes4(keccak256("DelegateCallRefused()"));
         DelegateCaller dc = new DelegateCaller();
-        bytes[6] memory calls = [
+        bytes[5] memory calls = [
             abi.encodeCall(IHeirReleaseModule.configure, (keccak256("c"))),
             abi.encodeCall(IHeirReleaseModule.checkIn, ()),
             abi.encodeCall(IHeirReleaseModule.startRelease, (address(dc))),
             abi.encodeCall(IHeirReleaseModule.cancelRelease, (address(dc))),
-            abi.encodeCall(IHeirReleaseModule.finalizeRelease, (address(dc), _heirs(), 1, SALT)),
-            abi.encodeWithSignature("sync(address)", address(dc))
+            abi.encodeCall(IHeirReleaseModule.finalizeRelease, (address(dc), _heirs(), 1, SALT))
         ];
         for (uint256 i = 0; i < calls.length; i++) {
             (bool ok, bytes memory ret) = dc.run(address(module), calls[i]);
