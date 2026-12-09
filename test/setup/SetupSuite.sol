@@ -17,6 +17,7 @@ import {
 import {HeirModuleSetup} from "../../src/HeirModuleSetup.sol";
 import {HeirReveal} from "../../src/HeirReveal.sol";
 import {MockHeirModule} from "../mocks/MockHeirModule.sol";
+import {DelegateCaller} from "../mocks/DelegateCaller.sol";
 
 /// Creation flows of build spec section 2 (B5): create, enable and configure in ONE transaction, for the three
 /// supported sequences. One suite, run in local mode (fixtures deployed locally) and on read-only forks of 84532
@@ -162,6 +163,25 @@ abstract contract SetupSuite is SafeFixtures, SafeHelpers {
         bytes memory data = _setupData(new address[](0), bytes32(0));
         vm.expectRevert();
         createSafe(os, 1, address(setupLib), data, Canonical.COMPATIBILITY_FALLBACK_HANDLER, 21);
+    }
+
+    /// Review N5: the library's own custom errors, read through a plain delegatecall (no Safe, so no GS000).
+    function test_ZeroCommitmentRevertsWithItsSelectorThroughDelegatecall() public {
+        DelegateCaller caller = new DelegateCaller();
+        bytes memory data = _setupData(new address[](0), bytes32(0));
+        (bool ok, bytes memory ret) = caller.run(address(setupLib), data);
+        assertFalse(ok);
+        assertEq(ret, abi.encodeWithSelector(HeirModuleSetup.ZeroCommitment.selector));
+        assertEq(heirModule.configureCalls(address(caller)), 0);
+    }
+
+    /// A delegatecall from a plain contract passes the direct-call guard (it is a delegatecall), so the library
+    /// reaches `enableModule` on a contract that has none and reverts there, not with OnlyDelegateCall.
+    function test_DelegatecallFromNonSafeFailsAtEnableModule() public {
+        DelegateCaller caller = new DelegateCaller();
+        (bool ok, bytes memory ret) = caller.run(address(setupLib), _setupData(new address[](0), _commitment()));
+        assertFalse(ok);
+        assertTrue(ret.length < 4 || bytes4(ret) != HeirModuleSetup.OnlyDelegateCall.selector, "guard rejected it");
     }
 
     function test_RefusesModuleThatIsNotAContract() public {

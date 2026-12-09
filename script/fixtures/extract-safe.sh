@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: LGPL-3.0-only
 # Rebuild test/fixtures/safe-1.5.0 from pinned public sources. No keys, no RPC.
 #   - creation bytecode: npm @safe-global/safe-smart-account@1.5.0 (the v1.5.0 tag's build artifacts),
 #     tarball checked against the sha512 integrity pinned below before anything is read

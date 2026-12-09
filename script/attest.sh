@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: LGPL-3.0-only
 # Stage 9, bytecode attestation (build spec v2.1 section 5; N6).
 #   offline: each Safe 1.5.0 fixture's initcode CREATE2s (Singleton Factory, salt 0) to its canonical address
 #   online:  on every chain whose RPC_<chainid> is set, keccak256(code) at each canonical address equals the

@@ -62,7 +62,7 @@ proofs about the Solidity code. Each evidence file states its bounds.
   Safe or the module, 1 <= threshold <= heirs); the module's `validateReveal` view and `finalizeRelease`
   (PR-3b) will call it, and the app calls `validateReveal` by `eth_call` before every `configure`.
 - `make opcodes` fails if any contract in `src/` has BLOBHASH (0x49) or BLOBBASEFEE (0x4a) in its creation
-  or runtime bytecode (walks real opcodes, skips PUSH data; has a self-test). They are unsupported on 4663
+  or runtime bytecode (walks real opcodes, skips PUSH data; a bytecode with an unlinked library placeholder fails the check instead of being skipped; has a self-test). They are unsupported on 4663
   and 46630.
 - Not here: deployed-bytecode attestation of our own contracts (no deployment exists; PR-8 adds it).
 
