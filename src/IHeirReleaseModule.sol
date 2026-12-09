@@ -63,6 +63,14 @@ interface IHeirReleaseModule {
     /// @dev Reverts `ReleaseBlocked(reasons)` when a precondition for the later swap fails.
     function startRelease(address safe) external;
 
+    /// @notice Settle activity for `safe` without starting anything: if the Safe nonce moved or its owners or
+    /// threshold differ from what the module last saw, record a check-in (clearing a pending release). Meant for a
+    /// weekly relayer call, so activity is stamped at most one relayer period after it happened.
+    /// @dev Never reverts under a normal call: an unconfigured or released vault is a no-op returning false, and no
+    /// blocker is checked. Like every state-changing entry point, it refuses to run as delegatecall code.
+    /// @return activity True when activity was found and recorded.
+    function sync(address safe) external returns (bool activity);
+
     /// @notice Cancel a pending release. The Safe, or an owner when threshold == 1, makes a full check-in. Any
     /// other owner makes a solo cancel: once per owner per cycle, at most three per cycle, a 14-day cooldown
     /// before a new start, and no liveness reset (D2).

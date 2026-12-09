@@ -8,7 +8,7 @@ Status: work in progress. Nothing here is deployed, audited or ready for use.
 
 ## Layout
 - `specs/quint/`: Quint specifications and model checks (added by PR-1a and PR-1b).
-- `src/`: `HeirReleaseModule.sol` (PR-3b: configure, check-in, start, cancel, finalize), `IHeirReleaseModule.sol`
+- `src/`: `HeirReleaseModule.sol` (PR-3b: configure, check-in, start, cancel, finalize, and `sync`, a never-reverting settle for a weekly relayer call; refuses delegatecall), `IHeirReleaseModule.sol`
   (interface, events, errors, `VaultView`), `ISafeMinimal.sol`, `HeirReveal.sol` (commitment and the one
   definition of valid heirs), `HeirModuleSetup.sol` (PR-3a). Not yet in: the signed check-in and signed cancel
   (Route B), `canStart` and `canFinalize` views.

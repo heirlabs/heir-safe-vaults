@@ -128,6 +128,13 @@ contract HeirReleaseModule is IHeirReleaseModule {
     }
 
     /// @inheritdoc IHeirReleaseModule
+    function sync(address safe) external nonReentrant returns (bool activity) {
+        Vault storage v = _vaults[safe];
+        if (!v.configured) return false;
+        return _sync(safe, v);
+    }
+
+    /// @inheritdoc IHeirReleaseModule
     function cancelRelease(address safe) external nonReentrant {
         Vault storage v = _vaults[safe];
         if (!v.configured || !_pending(v)) revert NotPending();
