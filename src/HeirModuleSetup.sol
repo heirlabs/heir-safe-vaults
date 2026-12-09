@@ -33,6 +33,7 @@ contract HeirModuleSetup {
 
         // Safe reverts with GS101 (zero or sentinel) or GS102 (already enabled) for bad or repeated modules.
         for (uint256 i = 0; i < otherModules.length; i++) {
+            // forge-lint: disable-next-line(calls-loop)
             ISafeModules(address(this)).enableModule(otherModules[i]);
         }
         ISafeModules(address(this)).enableModule(heirModule);
