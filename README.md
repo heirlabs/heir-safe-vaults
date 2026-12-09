@@ -8,7 +8,10 @@ Status: work in progress. Nothing here is deployed, audited or ready for use.
 
 ## Layout
 - `specs/quint/`: Quint specifications and model checks (added by PR-1a and PR-1b).
-- `src/`: module sources (PR-3a and later). Empty in PR-2.
+- `src/`: `IHeirReleaseModule.sol` (draft interface: `ReleaseBlocked`, `blockers`, `validateReveal`, `checkIn`),
+  `HeirReveal.sol` (commitment and the one definition of valid heirs), `HeirModuleSetup.sol` (PR-3a).
+  The module itself arrives in PR-3b.
+- `test/setup/`, `test/HeirReveal.t.sol`, `test/mocks/`: PR-3a tests (creation flows, validation).
 - `test/harness/`: one Foundry suite run twice, against canonical bytecode deployed locally and
   against read-only forks of Base Sepolia (84532) and RH Chain testnet (46630).
 - `test/fixtures/`: pinned canonical bytecode (see "Fixtures").
@@ -46,11 +49,28 @@ proofs about the Solidity code. Each evidence file states its bounds.
   their codeHash and `make fixtures-fetch` downloads them into a gitignored folder, refusing any other
   code. Without it, the local 4337 tests are skipped (fork mode still runs them).
 
+### Setup library and reveal rules (PR-3a)
+- `HeirModuleSetup.setUp(heirModule, otherModules, commitment)` is the `to`/`data` of `Safe.setup`. In that
+  one delegatecall it enables the other modules (for example `Safe4337Module`), enables the HEIR module, and
+  calls `configure(commitment)`, so enable is always paired with configure (app rule E1). It refuses a
+  direct call and a zero commitment, has no storage, and sees no heirs, only the commitment.
+- Three creation sequences are tested in local mode and on forks of 84532 and 46630: 2-of-3 EOA, 1-of-1 EOA,
+  and 1-of-1 passkey signer 0.2.1 with `Safe4337Module` 0.3.0 (including one user operation signed by the
+  passkey). A test also checks that no log or calldata of a creation transaction contains an heir address.
+  The HEIR module is a `MockHeirModule` here that only checks the enable-then-configure order.
+- `HeirReveal.validate` is the single source of heir validity (1 to 10 heirs, unique, none of 0x0, 0x1, the
+  Safe or the module, 1 <= threshold <= heirs); the module's `validateReveal` view and `finalizeRelease`
+  (PR-3b) will call it, and the app calls `validateReveal` by `eth_call` before every `configure`.
+- `make opcodes` fails if any contract in `src/` has BLOBHASH (0x49) or BLOBBASEFEE (0x4a) in its creation
+  or runtime bytecode (walks real opcodes, skips PUSH data; has a self-test). They are unsupported on 4663
+  and 46630.
+- Not here: deployed-bytecode attestation of our own contracts (no deployment exists; PR-8 adds it).
+
 ### Attestation (stage 9)
 `script/attest.sh` checks offline that each Safe fixture's initcode CREATE2s to its canonical address,
 then on every chain with `RPC_<chainid>` set that `keccak256(code)` at each canonical address equals the
-pinned codeHash. `--self-test` proves it rejects a wrong address and a wrong codeHash. Module codehashes
-join the table in PR-3a and PR-3b.
+pinned codeHash. `--self-test` proves it rejects a wrong address and a wrong codeHash. Codehashes of our own
+contracts join the table when deploy scripts exist (PR-8).
 
 ## Rules for this repository
 - Every change goes through a draft pull request. Merging needs explicit approval.
